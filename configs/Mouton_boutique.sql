@@ -20,7 +20,7 @@ CREATE TABLE `categorie` (
   `id` int NOT NULL AUTO_INCREMENT,
   `libelle` varchar(50) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   PRIMARY KEY (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=7 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=8 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 /*!40000 ALTER TABLE `categorie` DISABLE KEYS */;
@@ -241,7 +241,7 @@ CREATE TABLE `produits` (
   `categorie_id` int DEFAULT NULL,
   `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=9 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=10 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 /*!40000 ALTER TABLE `produits` DISABLE KEYS */;
@@ -307,10 +307,11 @@ CREATE TABLE `realisations` (
   `image` varchar(200) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 /*!40000 ALTER TABLE `realisations` DISABLE KEYS */;
+INSERT INTO `realisations` VALUES (1,'Rénovation complète maison normande','Rouen','2024','Bois','Douze fenêtres en chêne massif remplacées en une semaine, avec conservation des moulures d\'origine et double vitrage 4/16/4.','RenoFenetre.png','2026-11-03 14:35:54'),(2,'Baie vitrée sur mesure','Caen','2024','Aluminium','Baie coulissante aluminium de 4,20 m de large, rail encastré dans la dalle existante et vitrage feuilleté de sécurité.','BaieVitreAluGris01.jpg','2026-11-03 14:35:54');
 /*!40000 ALTER TABLE `realisations` ENABLE KEYS */;
 DROP TABLE IF EXISTS `users`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
@@ -330,7 +331,7 @@ CREATE TABLE `users` (
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 /*!40000 ALTER TABLE `users` DISABLE KEYS */;
-INSERT INTO `users` VALUES (1,'grandChef','$2y$10$sidiii9jJfp7oUkOovrpwue243m1zsl3hJu1d98CAbgSgxb4ZU3mu','Grand Chef','admin','2026-11-03 13:43:43','2026-11-03 14:22:24',NULL),(2,'petitChef','$2y$10$KEb7SZMifQWULHCzjd.kyO/jOJ6llOKXcfNGKxCPoh2JEa1t4DCoy','Petit Chef','user','2026-11-03 13:43:43','2026-11-03 14:18:36',NULL),(3,'commercial','$2y$10$KNuDWGkoRNlrKTt2A7Uyn.YAM19jCYMwf4/kxRKzqiJe4V8zmXxiS','Service commercial','user','2026-11-03 13:43:43','2026-11-03 14:18:36',NULL);
+INSERT INTO `users` VALUES (1,'grandChef','$2y$10$sidiii9jJfp7oUkOovrpwue243m1zsl3hJu1d98CAbgSgxb4ZU3mu','Grand Chef','admin','2026-11-03 13:43:43','2026-11-03 14:38:37','00fcc05455cc69f5d81e5751258f46d6856b830e6d96272581493e1c63803330'),(2,'petitChef','$2y$10$KEb7SZMifQWULHCzjd.kyO/jOJ6llOKXcfNGKxCPoh2JEa1t4DCoy','Petit Chef','user','2026-11-03 13:43:43','2026-11-03 14:18:36',NULL),(3,'commercial','$2y$10$KNuDWGkoRNlrKTt2A7Uyn.YAM19jCYMwf4/kxRKzqiJe4V8zmXxiS','Service commercial','user','2026-11-03 13:43:43','2026-11-03 14:18:36',NULL);
 /*!40000 ALTER TABLE `users` ENABLE KEYS */;
 /*!50003 DROP FUNCTION IF EXISTS `fn_prix_numerique` */;
 /*!50003 SET @saved_cs_client      = @@character_set_client */ ;
