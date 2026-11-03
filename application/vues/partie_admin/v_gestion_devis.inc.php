@@ -1,68 +1,102 @@
-<div class="panel">
-  <div class="panel-header">
-    <span class="panel-title">📋 Demandes de devis reçues <span
-        style="font-weight:400;color:var(--text-muted);">(<?= count($lesDevis) ?>)</span></span>
+<?php
+/**
+ * Liste des demandes de devis.
+ *
+ * Variables : $devis
+ */
+$statuts = [
+    'nouveau'  => 'Nouveau',
+    'contacte' => 'Contacté',
+    'visite'   => 'Visite planifiée',
+    'accepte'  => 'Accepté',
+    'refuse'   => 'Refusé',
+];
+?>
+<div class="admin-panel">
+  <div class="admin-panel-header">
+    <h2>📋 Demandes de devis reçues</h2>
+    <span class="badge"><?php echo count($devis); ?> demande(s)</span>
   </div>
 
-  <?php if (empty($lesDevis)): ?>
+  <?php if (empty($devis)): ?>
     <div class="empty-state">
-      <div class="empty-state-icon">📋</div>
+      <div class="empty-state-icon" aria-hidden="true">📋</div>
       <div class="empty-state-title">Aucune demande de devis</div>
-      <div class="empty-state-text">Les demandes envoyées via le formulaire de contact apparaîtront ici.</div>
+      <div class="empty-state-text">
+        Les demandes envoyées via le formulaire de contact apparaîtront ici.
+      </div>
     </div>
   <?php else: ?>
-    <div style="overflow-x:auto;">
+    <div class="table-responsive">
       <table class="admin-table">
         <thead>
           <tr>
             <th>Date</th>
             <th>Client</th>
             <th>Projet</th>
-            <th>Matériau</th>
-            <th>Contact</th>
             <th>Panier</th>
+            <th>Statut</th>
           </tr>
         </thead>
         <tbody>
-          <?php foreach ($lesDevis as $d): ?>
+          <?php foreach ($devis as $demande): ?>
             <tr>
-              <td style="white-space:nowrap;color:var(--text-muted);font-size:.8rem;">
-                <?= htmlspecialchars($d->created_at ?? '—') ?>
-              </td>
+              <td class="td-date"><?php echo htmlspecialchars(substr((string) $demande->created_at, 0, 16)); ?></td>
+
               <td>
-                <strong><?= htmlspecialchars(($d->prenom ?? '') . ' ' . ($d->nom ?? '')) ?></strong>
-                <br><small style="color:var(--text-muted);"><?= htmlspecialchars($d->email ?? '') ?></small>
-              </td>
-              <td style="max-width:200px;">
-                <strong><?= htmlspecialchars($d->projet ?? '—') ?></strong>
-                <?php if (!empty($d->description)): ?>
-                  <br><small
-                    style="color:var(--text-muted);"><?= htmlspecialchars(mb_strimwidth($d->description, 0, 80, '…')) ?></small>
-                <?php endif; ?>
-              </td>
-              <td><?= htmlspecialchars($d->materiau ?? '—') ?></td>
-              <td style="white-space:nowrap;">
-                <a href="mailto:<?= htmlspecialchars($d->email ?? '') ?>" class="btn btn-ghost btn-sm">✉️ Email</a>
-                <?php if (!empty($d->phone)): ?>
-                  <a href="tel:<?= htmlspecialchars($d->phone) ?>" class="btn btn-ghost btn-sm">📞
-                    <?= htmlspecialchars($d->phone) ?></a>
-                <?php endif; ?>
-              </td>
-              <td style="font-size:.8rem;max-width:160px;">
-                <?php if (!empty($d->panier_json)):
-                  $items = json_decode($d->panier_json, true);
-                  if (!empty($items) && is_array($items)): ?>
-                    <ul style="margin:0;padding-left:16px;color:var(--text-muted);">
-                      <?php foreach ($items as $item): ?>
-                        <li><?= htmlspecialchars(($item['name'] ?? 'Produit') . ' ×' . ($item['qty'] ?? 1)) ?></li>
-                      <?php endforeach; ?>
-                    </ul>
-                  <?php else: ?>
-                    <em style="color:var(--text-muted);">Aucun produit</em>
+                <strong><?php echo htmlspecialchars(trim(($demande->prenom ?? '') . ' ' . ($demande->nom ?? ''))); ?></strong><br>
+                <small class="texte-discret"><?php echo htmlspecialchars((string) $demande->email); ?></small>
+                <div class="devis-contact">
+                  <a class="btn btn-ghost btn-sm" href="mailto:<?php echo htmlspecialchars((string) $demande->email); ?>">✉️ Répondre</a>
+                  <?php if (!empty($demande->phone)): ?>
+                    <a class="btn btn-ghost btn-sm" href="tel:<?php echo htmlspecialchars((string) $demande->phone); ?>">
+                      📞 <?php echo htmlspecialchars((string) $demande->phone); ?>
+                    </a>
                   <?php endif; ?>
-                <?php else: ?>
-                  <em style="color:var(--text-muted);">Pas de panier</em>
+                </div>
+              </td>
+
+              <td class="devis-desc">
+                <strong><?php echo htmlspecialchars((string) ($demande->projet ?? '—')); ?></strong>
+                <?php if (!empty($demande->materiau)): ?>
+                  <span class="badge"><?php echo htmlspecialchars((string) $demande->materiau); ?></span>
                 <?php endif; ?>
+                <?php if (!empty($demande->description)): ?>
+                  <br><small><?php echo htmlspecialchars(mb_strimwidth((string) $demande->description, 0, 90, '…')); ?></small>
+                <?php endif; ?>
+              </td>
+
+              <td class="devis-panier">
+                <?php
+                  $items = json_decode((string) ($demande->panier_json ?? '[]'), true);
+                  if (is_array($items) && $items !== []):
+                ?>
+                  <ul>
+                    <?php foreach ($items as $item): ?>
+                      <li><?php echo htmlspecialchars(($item['name'] ?? 'Produit') . ' ×' . ($item['qty'] ?? 1)); ?></li>
+                    <?php endforeach; ?>
+                  </ul>
+                <?php else: ?>
+                  <em class="texte-discret">Aucun produit</em>
+                <?php endif; ?>
+              </td>
+
+              <td>
+                <form method="post" action="index.php?controleur=Admin&amp;action=modifierStatutDevis" class="form-statut">
+                  <?php echo Controleur::champCsrf(); ?>
+                  <input type="hidden" name="idDevis" value="<?php echo (int) $demande->id; ?>">
+                  <label class="sr-only" for="statut-<?php echo (int) $demande->id; ?>">Statut de la demande</label>
+                  <select class="form-control" id="statut-<?php echo (int) $demande->id; ?>" name="statut"
+                          onchange="this.form.submit()">
+                    <?php foreach ($statuts as $valeur => $libelle): ?>
+                      <option value="<?php echo htmlspecialchars($valeur); ?>"
+                        <?php echo ($demande->status ?? 'nouveau') === $valeur ? 'selected' : ''; ?>>
+                        <?php echo htmlspecialchars($libelle); ?>
+                      </option>
+                    <?php endforeach; ?>
+                  </select>
+                  <noscript><button type="submit" class="btn btn-secondary btn-sm">OK</button></noscript>
+                </form>
               </td>
             </tr>
           <?php endforeach; ?>

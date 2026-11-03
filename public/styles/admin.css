@@ -611,3 +611,75 @@ textarea.form-control { min-height: 90px; resize: vertical; }
   .stats-grid { grid-template-columns: 1fr 1fr; }
   .action-grid { grid-template-columns: 1fr; }
 }
+
+
+/* ========================================
+   COMPLÉMENTS v2 — navigation mobile, tableaux, formulaires
+======================================== */
+
+/* Navigation mobile du back-office (la sidebar est masquée < 680px) */
+.admin-mobile-nav {
+  display: none;
+  gap: 6px;
+  padding: 10px 16px;
+  background: var(--anthracite-2);
+  overflow-x: auto;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+.admin-mobile-link {
+  flex: 0 0 auto;
+  padding: 8px 14px;
+  border-radius: 20px;
+  font-size: 0.78rem;
+  color: rgba(255, 255, 255, 0.65);
+  text-decoration: none;
+  background: rgba(255, 255, 255, 0.06);
+  white-space: nowrap;
+}
+.admin-mobile-link.active {
+  background: var(--oak);
+  color: #fff;
+  font-weight: 600;
+}
+
+/* Messages des champs */
+.form-hint-ok    { color: var(--success) !important; font-weight: 500; }
+.form-hint-erreur { color: var(--danger) !important; font-weight: 500; }
+
+/* Cellules de tableau */
+.texte-discret { color: var(--text-muted); font-size: 0.78rem; }
+.td-date { white-space: nowrap; color: var(--text-muted); font-size: 0.8rem; }
+.td-actions { display: flex; gap: 6px; align-items: center; justify-content: center; }
+.td-actions form { display: inline-flex; margin: 0; }
+
+.cellule-produit { display: flex; align-items: center; gap: 12px; }
+.vignette {
+  width: 48px;
+  height: 36px;
+  object-fit: cover;
+  border-radius: 4px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  flex-shrink: 0;
+}
+.vignette-vide {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.1rem;
+  color: var(--text-muted);
+}
+
+/* Devis */
+.devis-contact { display: flex; gap: 6px; margin-top: 6px; flex-wrap: wrap; }
+.form-statut { display: flex; gap: 6px; align-items: center; }
+.form-statut .form-control { min-width: 130px; }
+
+/* Ajustements responsive du tableau de bord */
+@media (max-width: 680px) {
+  .admin-mobile-nav { display: flex; }
+  .admin-topbar { padding: 0 14px; }
+  .admin-topbar-user { display: none; }
+  .btn-topbar { padding: 6px 10px; font-size: 0.75rem; }
+  .page-header-left h1 { font-size: 1.5rem; }
+}

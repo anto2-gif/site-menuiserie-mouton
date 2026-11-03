@@ -1,0 +1,435 @@
+<?php
+
+/**
+ * Modèle principal de la boutique Menuiserie Mouton.
+ *
+ * Hérite de ModelePDO : la connexion et les helpers de requêtes sont fournis
+ * par la classe mère (aucune duplication de code PDO dans cette classe).
+ *
+ * Certains traitements sont délégués au SGBD (procédures stockées, fonction
+ * fn_prix_numerique, triggers) : voir configs/Mouton_boutique.sql.
+ *
+ * @author  Antonin Mouton
+ * @version 2.0
+ */
+class GestionBoutique extends ModelePDO
+{
+    #region Catégories
+
+    /**
+     * Renvoie toutes les catégories, triées par libellé.
+     *
+     * @return array<int, object>
+     */
+    public static function getLesCategories(): array
+    {
+        return self::recupererTout('SELECT id, libelle FROM categorie ORDER BY libelle ASC');
+    }
+
+    /**
+     * Renvoie une catégorie à partir de son libellé.
+     *
+     * @param string $libelle
+     * @return object|null
+     */
+    public static function getCategorieByLibelle(string $libelle): ?object
+    {
+        return self::recupererUn(
+            'SELECT id, libelle FROM categorie WHERE libelle = :libelle LIMIT 1',
+            ['libelle' => $libelle]
+        );
+    }
+
+    /**
+     * Ajoute une catégorie.
+     *
+     * @param string $libelle
+     * @return bool
+     */
+    public static function ajouterCategorie(string $libelle): bool
+    {
+        return self::executer('INSERT INTO categorie (libelle) VALUES (:libelle)', ['libelle' => $libelle]) !== null;
+    }
+
+    /**
+     * Modifie le libellé d'une catégorie.
+     *
+     * @param string $libelle Nouveau libellé
+     * @param int    $idCateg Identifiant de la catégorie
+     * @return bool
+     */
+    public static function modifierCategorie(string $libelle, int $idCateg): bool
+    {
+        return self::executer(
+            'UPDATE categorie SET libelle = :libelle WHERE id = :idCateg',
+            ['libelle' => $libelle, 'idCateg' => $idCateg]
+        ) !== null;
+    }
+
+    /**
+     * Supprime une catégorie (refusée si des produits y sont rattachés).
+     *
+     * @param int $idCateg
+     * @return bool
+     */
+    public static function supprimerCategorie(int $idCateg): bool
+    {
+        if (self::getNbProduitsByCategorie($idCateg) > 0) {
+            return false;
+        }
+        return self::executer('DELETE FROM categorie WHERE id = :idCateg', ['idCateg' => $idCateg]) !== null;
+    }
+
+    /**
+     * Nombre de produits rattachés à une catégorie.
+     */
+    public static function getNbProduitsByCategorie(int $idCateg): int
+    {
+        return (int) self::recupererValeur(
+            'SELECT COUNT(*) FROM produits WHERE categorie_id = :idCateg',
+            ['idCateg' => $idCateg]
+        );
+    }
+
+    #endregion
+
+    #region Produits
+
+    /**
+     * Renvoie les produits actifs, avec leur catégorie et leur prix numérique
+     * (calculé côté serveur par la fonction stockée fn_prix_numerique).
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public static function getLesProduits(): array
+    {
+        return self::recupererTout(
+            'SELECT p.*,
+                    c.libelle AS categorie_libelle,
+                    fn_prix_numerique(p.prix) AS prix_num
+               FROM produits p
+          LEFT JOIN categorie c ON c.id = p.categorie_id
+              WHERE p.active = 1
+           ORDER BY c.libelle ASC, p.name ASC',
+            [],
+            PDO::FETCH_ASSOC
+        );
+    }
+
+    /**
+     * Renvoie les produits d'une catégorie donnée.
+     *
+     * @param string $libelleCategorie
+     * @return array<int, array<string, mixed>>
+     */
+    public static function getLesProduitsByCategorie(string $libelleCategorie): array
+    {
+        return self::recupererTout(
+            'SELECT p.*,
+                    c.libelle AS categorie_libelle,
+                    fn_prix_numerique(p.prix) AS prix_num
+               FROM produits p
+               JOIN categorie c ON c.id = p.categorie_id
+              WHERE p.active = 1
+                AND c.libelle = :libelle
+           ORDER BY p.name ASC',
+            ['libelle' => $libelleCategorie],
+            PDO::FETCH_ASSOC
+        );
+    }
+
+    /**
+     * Recherche des produits par mot-clé et/ou matériau.
+     *
+     * Le filtrage est délégué à la procédure stockée sp_rechercher_produits
+     * (voir configs/Mouton_boutique.sql).
+     *
+     * @param string $motCle
+     * @param string $material Matériau exact ('' = tous)
+     * @return array<int, array<string, mixed>>
+     */
+    public static function rechercherProduits(string $motCle, string $material = ''): array
+    {
+        $stmt = self::executer(
+            'CALL sp_rechercher_produits(:motCle, :material)',
+            ['motCle' => $motCle, 'material' => $material]
+        );
+        if ($stmt === null) {
+            return [];
+        }
+        $produits = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        $stmt->closeCursor();
+        return $produits;
+    }
+
+    /**
+     * Renvoie un produit par son identifiant.
+     *
+     * @param int $idProduit
+     * @return array<string, mixed>|null
+     */
+    public static function getProduitById(int $idProduit): ?array
+    {
+        return self::recupererUn(
+            'SELECT p.*, fn_prix_numerique(p.prix) AS prix_num
+               FROM produits p
+              WHERE p.id = :idProduit',
+            ['idProduit' => $idProduit],
+            PDO::FETCH_ASSOC
+        );
+    }
+
+    /**
+     * Ajoute un produit.
+     *
+     * Les libellés (type_label / material_label) ne sont pas passés : ils sont
+     * renseignés automatiquement par le trigger trg_produits_before_insert.
+     *
+     * @return int|null Identifiant du produit créé
+     */
+    public static function ajouterProduit(
+        string $nomProduit,
+        string $descProduit,
+        string $prixProduit,
+        string $imageProduit,
+        int $idCateg,
+        string $type,
+        string $material,
+        string $uw,
+        string $dimensions,
+        string $couleurs
+    ): ?int {
+        $stmt = self::executer(
+            'INSERT INTO produits (name, description, prix, image, type, material, uw, dimensions, couleurs, categorie_id)
+             VALUES (:name, :description, :prix, :image, :type, :material, :uw, :dimensions, :couleurs, :categorie_id)',
+            [
+                'name'         => $nomProduit,
+                'description'  => $descProduit,
+                'prix'         => $prixProduit,
+                'image'        => $imageProduit,
+                'type'         => $type,
+                'material'     => $material,
+                'uw'           => $uw,
+                'dimensions'   => $dimensions,
+                'couleurs'     => $couleurs,
+                'categorie_id' => $idCateg,
+            ]
+        );
+        return $stmt === null ? null : (int) self::$pdoCnxBase->lastInsertId();
+    }
+
+    /**
+     * Modifie un produit existant.
+     */
+    public static function modifierProduit(
+        int $idProduit,
+        string $nomProduit,
+        string $descProduit,
+        string $prixProduit,
+        string $imageProduit,
+        int $idCateg,
+        string $type,
+        string $material,
+        string $uw,
+        string $dimensions,
+        string $couleurs
+    ): bool {
+        return self::executer(
+            'UPDATE produits
+                SET name = :name, description = :description, prix = :prix, image = :image,
+                    type = :type, material = :material, uw = :uw, dimensions = :dimensions,
+                    couleurs = :couleurs, categorie_id = :categorie_id
+              WHERE id = :idProduit',
+            [
+                'name'         => $nomProduit,
+                'description'  => $descProduit,
+                'prix'         => $prixProduit,
+                'image'        => $imageProduit,
+                'type'         => $type,
+                'material'     => $material,
+                'uw'           => $uw,
+                'dimensions'   => $dimensions,
+                'couleurs'     => $couleurs,
+                'categorie_id' => $idCateg,
+                'idProduit'    => $idProduit,
+            ]
+        ) !== null;
+    }
+
+    /**
+     * Supprime un produit.
+     */
+    public static function supprimerProduit(int $idProduit): bool
+    {
+        return self::executer('DELETE FROM produits WHERE id = :idProduit', ['idProduit' => $idProduit]) !== null;
+    }
+
+    /**
+     * Libellés disponibles pour les formulaires (type et matériau).
+     *
+     * @return array{types: array<string,string>, materiaux: array<string,string>}
+     */
+    public static function getReferentielsProduit(): array
+    {
+        return [
+            'types'     => ['fenetre' => 'Fenêtre', 'porte' => 'Porte', 'baie' => 'Baie vitrée', 'volet' => 'Volet'],
+            'materiaux' => ['bois' => 'Bois', 'pvc' => 'PVC', 'alu' => 'Aluminium', 'mixte' => 'Mixte bois-alu'],
+        ];
+    }
+
+    #endregion
+
+    #region Réalisations
+
+    /**
+     * Renvoie les réalisations, de la plus récente à la plus ancienne.
+     *
+     * @return array<int, object>
+     */
+    public static function getLesRealisations(): array
+    {
+        return self::recupererTout('SELECT * FROM realisations ORDER BY annee DESC, id DESC');
+    }
+
+    /**
+     * Ajoute une réalisation.
+     */
+    public static function ajouterRealisation(
+        string $titre,
+        string $lieu,
+        string $annee,
+        string $materiau,
+        string $description,
+        string $image
+    ): bool {
+        return self::executer(
+            'INSERT INTO realisations (titre, lieu, annee, materiau, description, image)
+             VALUES (:titre, :lieu, :annee, :materiau, :description, :image)',
+            compact('titre', 'lieu', 'annee', 'materiau', 'description', 'image')
+        ) !== null;
+    }
+
+    /**
+     * Modifie une réalisation.
+     */
+    public static function modifierRealisation(
+        int $idRealisation,
+        string $titre,
+        string $lieu,
+        string $annee,
+        string $materiau,
+        string $description,
+        string $image
+    ): bool {
+        return self::executer(
+            'UPDATE realisations
+                SET titre = :titre, lieu = :lieu, annee = :annee, materiau = :materiau,
+                    description = :description, image = :image
+              WHERE id = :idRealisation',
+            [
+                'titre' => $titre, 'lieu' => $lieu, 'annee' => $annee, 'materiau' => $materiau,
+                'description' => $description, 'image' => $image, 'idRealisation' => $idRealisation,
+            ]
+        ) !== null;
+    }
+
+    /**
+     * Supprime une réalisation.
+     */
+    public static function supprimerRealisation(int $idRealisation): bool
+    {
+        return self::executer(
+            'DELETE FROM realisations WHERE id = :idRealisation',
+            ['idRealisation' => $idRealisation]
+        ) !== null;
+    }
+
+    #endregion
+
+    #region Devis
+
+    /**
+     * Renvoie toutes les demandes de devis (les plus récentes en premier).
+     *
+     * @return array<int, object>
+     */
+    public static function getLesDevis(): array
+    {
+        return self::recupererTout('SELECT * FROM devis ORDER BY created_at DESC, id DESC');
+    }
+
+    /**
+     * Enregistre une demande de devis.
+     *
+     * @return int|null Identifiant du devis créé
+     */
+    public static function ajouterDevis(
+        string $prenom,
+        string $nom,
+        string $email,
+        string $phone,
+        string $projet,
+        string $materiau,
+        string $description,
+        string $panierJson
+    ): ?int {
+        $stmt = self::executer(
+            'INSERT INTO devis (prenom, nom, email, phone, projet, materiau, description, panier_json)
+             VALUES (:prenom, :nom, :email, :phone, :projet, :materiau, :description, :panier_json)',
+            [
+                'prenom'      => $prenom,
+                'nom'         => $nom,
+                'email'       => $email,
+                'phone'       => $phone,
+                'projet'      => $projet,
+                'materiau'    => $materiau,
+                'description' => $description,
+                'panier_json' => $panierJson,
+            ]
+        );
+        return $stmt === null ? null : (int) self::$pdoCnxBase->lastInsertId();
+    }
+
+    /**
+     * Change le statut d'une demande de devis.
+     *
+     * @param int    $idDevis
+     * @param string $statut nouveau|contacte|visite|accepte|refuse
+     */
+    public static function modifierStatutDevis(int $idDevis, string $statut): bool
+    {
+        $statutsAutorises = ['nouveau', 'contacte', 'visite', 'accepte', 'refuse'];
+        if (!in_array($statut, $statutsAutorises, true)) {
+            return false;
+        }
+        return self::executer(
+            'UPDATE devis SET status = :statut WHERE id = :idDevis',
+            ['statut' => $statut, 'idDevis' => $idDevis]
+        ) !== null;
+    }
+
+    #endregion
+
+    #region Statistiques
+
+    /**
+     * Compteurs du tableau de bord.
+     *
+     * Calculés par la procédure stockée sp_stats_boutique_v2.
+     *
+     * @return object{nbProduits:int, nbCategories:int, nbRealisations:int, nbDevis:int}
+     */
+    public static function getStatistiques(): object
+    {
+        $stats = self::recupererUn('CALL sp_stats_boutique_v2()');
+
+        return (object) [
+            'nbProduits'     => (int) ($stats->nbProduits ?? 0),
+            'nbCategories'   => (int) ($stats->nbCategories ?? 0),
+            'nbRealisations' => (int) ($stats->nbRealisations ?? 0),
+            'nbDevis'        => (int) ($stats->nbDevis ?? 0),
+        ];
+    }
+
+    #endregion
+}

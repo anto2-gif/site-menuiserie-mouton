@@ -1,0 +1,169 @@
+<?php
+
+/**
+ * Classe Panier — gestion du panier en session.
+ *
+ * Les produits ne sont pas stockés « en dur » : à chaque ajout, l'identifiant
+ * est vérifié en base (le prix et le libellé sont relus côté serveur), ce qui
+ * empêche un visiteur de falsifier un prix depuis le navigateur.
+ *
+ * @author  Antonin Mouton
+ * @version 2.0
+ */
+class Panier
+{
+    /** Clé de stockage du panier dans la session */
+    private const CLE_SESSION = 'panier';
+
+    /** Quantité maximale par ligne de panier */
+    public const QUANTITE_MAX = 20;
+
+    /** @var array<int, array<string, mixed>> Lignes du panier indexées par id produit */
+    private array $items = [];
+
+    public function __construct()
+    {
+        $this->charger();
+    }
+
+    /**
+     * Recharge le panier depuis la session.
+     */
+    public function charger(): void
+    {
+        $contenu = $_SESSION[self::CLE_SESSION] ?? [];
+        $this->items = is_array($contenu) ? $contenu : [];
+    }
+
+    /**
+     * Enregistre le panier en session.
+     */
+    private function enregistrer(): void
+    {
+        $_SESSION[self::CLE_SESSION] = $this->items;
+    }
+
+    /**
+     * Contenu du panier.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function getContenu(): array
+    {
+        return array_values($this->items);
+    }
+
+    /**
+     * Nombre total d'articles (somme des quantités).
+     */
+    public function getNombre(): int
+    {
+        $total = 0;
+        foreach ($this->items as $item) {
+            $total += (int) $item['qty'];
+        }
+        return $total;
+    }
+
+    /**
+     * Montant estimé du panier (prix « à partir de » × quantité).
+     */
+    public function getTotal(): float
+    {
+        $total = 0.0;
+        foreach ($this->items as $item) {
+            $total += ((float) $item['prix_num']) * ((int) $item['qty']);
+        }
+        return round($total, 2);
+    }
+
+    /**
+     * Ajoute un produit au panier (ou augmente sa quantité).
+     *
+     * @param int $idProduit
+     * @param int $quantite
+     * @return bool false si le produit n'existe pas
+     */
+    public function ajouter(int $idProduit, int $quantite = 1): bool
+    {
+        if ($idProduit <= 0) {
+            return false;
+        }
+
+        $quantite = max(1, min(self::QUANTITE_MAX, $quantite));
+        $produit = GestionBoutique::getProduitById($idProduit);
+
+        if ($produit === null) {
+            return false;
+        }
+
+        if (isset($this->items[$idProduit])) {
+            $nouvelleQuantite = (int) $this->items[$idProduit]['qty'] + $quantite;
+            $this->items[$idProduit]['qty'] = min(self::QUANTITE_MAX, $nouvelleQuantite);
+        } else {
+            $this->items[$idProduit] = [
+                'id'        => $idProduit,
+                'name'      => (string) $produit['name'],
+                'prix'      => (string) $produit['prix'],
+                'prix_num'  => (float) $produit['prix_num'],
+                'type'      => (string) $produit['type'],
+                'material'  => (string) $produit['material'],
+                'image'     => (string) ($produit['image'] ?? ''),
+                'qty'       => $quantite,
+            ];
+        }
+
+        $this->enregistrer();
+        return true;
+    }
+
+    /**
+     * Retire un produit du panier.
+     */
+    public function retirer(int $idProduit): void
+    {
+        unset($this->items[$idProduit]);
+        $this->enregistrer();
+    }
+
+    /**
+     * Modifie la quantité d'une ligne (0 = suppression).
+     */
+    public function modifierQuantite(int $idProduit, int $quantite): void
+    {
+        if (!isset($this->items[$idProduit])) {
+            return;
+        }
+
+        if ($quantite <= 0) {
+            $this->retirer($idProduit);
+            return;
+        }
+
+        $this->items[$idProduit]['qty'] = min(self::QUANTITE_MAX, $quantite);
+        $this->enregistrer();
+    }
+
+    /**
+     * Vide entièrement le panier.
+     */
+    public function vider(): void
+    {
+        $this->items = [];
+        $this->enregistrer();
+    }
+
+    /**
+     * Représentation du panier pour les réponses JSON.
+     *
+     * @return array<string, mixed>
+     */
+    public function toArray(): array
+    {
+        return [
+            'items'  => $this->getContenu(),
+            'count'  => $this->getNombre(),
+            'total'  => $this->getTotal(),
+        ];
+    }
+}

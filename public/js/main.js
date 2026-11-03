@@ -1,502 +1,543 @@
 /**
- * Main JavaScript for Menuiserie Mouton website
- * Handles navigation, filtering, modals, and form interactions
+ * main.js — interactions du site public Menuiserie Mouton.
+ *
+ * Sommaire :
+ *  1. Navigation (scroll, menu mobile)
+ *  2. Animations d'apparition
+ *  3. Catalogue : filtres + recherche Ajax (ControleurProduit::rechercher)
+ *  4. Modale produit et modale quantité
+ *  5. Formulaire de devis (validation + envoi Ajax)
+ *  6. Résumé du panier dans le formulaire
  */
 
-// Variable globale pour le panier
+'use strict';
+
+/** Produit en cours d'ajout au panier */
 let currentProductForCart = null;
 
-(function() {
-  'use strict';
+/** État du catalogue : filtre actif et résultat de recherche (null = pas de recherche) */
+const etatCatalogue = {
+    filtre: 'all',
+    idsRecherches: null
+};
 
-  // ===== NAV SCROLL EFFECT =====
-  const nav = document.getElementById('nav');
-  if (nav) {
-    window.addEventListener('scroll', () => {
-      nav.classList.toggle('scrolled', window.scrollY > 40);
-    });
-  }
+document.addEventListener('DOMContentLoaded', () => {
+    initialiserNavigation();
+    initialiserAnimations();
+    initialiserCatalogue();
+    initialiserModales();
+    initialiserFormulaireDevis();
+    initialiserResumePanier();
+});
 
-  // ===== MOBILE BURGER MENU =====
-  const burger = document.getElementById('burgerBtn');
-  const navDrawer = document.getElementById('navDrawer');
-  
-  if (burger && navDrawer) {
-    burger.addEventListener('click', () => {
-      const isOpen = navDrawer.classList.toggle('open');
-      burger.setAttribute('aria-expanded', isOpen);
-      document.body.style.overflow = isOpen ? 'hidden' : '';
-    });
-
-    document.querySelectorAll('.nav-drawer-link').forEach(link => {
-      link.addEventListener('click', () => {
-        navDrawer.classList.remove('open');
-        burger.setAttribute('aria-expanded', 'false');
-        document.body.style.overflow = '';
-      });
-    });
-  }
-
-  // ===== SCROLL REVEAL ANIMATION =====
-  const observer = new IntersectionObserver((entries) => {
-    entries.forEach(entry => {
-      if (entry.isIntersecting) {
-        entry.target.classList.add('visible');
-        observer.unobserve(entry.target);
-      }
-    });
-  }, { 
-    threshold: 0.12, 
-    rootMargin: '0px 0px -40px 0px' 
-  });
-
-  document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
-
-  // ===== CATALOGUE FILTER =====
-  const filterBtns = document.querySelectorAll('.filter-btn');
-  const productCards = document.querySelectorAll('#productsGrid .product-card');
-
-  filterBtns.forEach(btn => {
-    btn.addEventListener('click', () => {
-      filterBtns.forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-      
-      const filter = btn.dataset.filter;
-      productCards.forEach(card => {
-        const material = card.dataset.material;
-        const type = card.dataset.type;
-        const isVisible = filter === 'all' || material === filter || type === filter;
-        
-        card.style.display = isVisible ? '' : 'none';
-        if (isVisible) {
-          card.style.animation = 'fadeIn 0.3s ease';
-        }
-      });
-    });
-  });
-
-  // ===== PRODUCT MODAL =====
-  const modalOverlay = document.getElementById('modalOverlay');
-  const modalClose = document.getElementById('modalClose');
-
-  function openModal(card) {
-    document.getElementById('modalName').textContent = card.dataset.name;
-    document.getElementById('modalType').textContent = 
-      card.dataset.materialLabel + ' · ' + card.dataset.typeLabel;
-    document.getElementById('modalDesc').textContent = card.dataset.desc;
-
-    const imgEl = document.getElementById('modalImg');
-    const imgElement = card.querySelector('.product-image img');
-    const bgElement = card.querySelector('.product-image-bg');
-
-    // Réinitialiser le style
-    imgEl.style.background = '';
-    imgEl.style.backgroundImage = '';
-    imgEl.innerHTML = '';
-
-    if (imgElement) {
-      // Create an img tag inside the modal-img div to ensure it displays correctly
-      imgEl.innerHTML = `<img src="${imgElement.src}" alt="Image du produit" style="width: 100%; height: 100%; object-fit: cover; display: block;">`;
-    } else if (bgElement) {
-      imgEl.style.background = bgElement.style.background;
+/* =========================================================
+   1. NAVIGATION
+   ========================================================= */
+function initialiserNavigation() {
+    const nav = document.getElementById('nav');
+    if (nav) {
+        const surScroll = () => nav.classList.toggle('scrolled', window.scrollY > 40);
+        window.addEventListener('scroll', surScroll, { passive: true });
+        surScroll();
     }
 
-    const specsEl = document.getElementById('modalSpecs');
-    specsEl.innerHTML = `
-      <dl class="modal-spec">
-        <dt>Prix</dt>
-        <dd>${card.dataset.prix}</dd>
-      </dl>
-      <dl class="modal-spec">
-        <dt>Isolation</dt>
-        <dd>${card.dataset.uw}</dd>
-      </dl>
-      <dl class="modal-spec">
-        <dt>Dimensions</dt>
-        <dd>${card.dataset.dims}</dd>
-      </dl>
-      <dl class="modal-spec">
-        <dt>Options</dt>
-        <dd>${card.dataset.couleur}</dd>
-      </dl>
-    `;
+    const burger = document.getElementById('burgerBtn');
+    const tiroir = document.getElementById('navDrawer');
+    if (!burger || !tiroir) return;
 
-    if (modalOverlay) {
-      modalOverlay.classList.add('active');
-      document.body.style.overflow = 'hidden';
-      if (modalClose) {
-        modalClose.focus();
-      }
-    }
-  }
+    const basculer = (ouvrir) => {
+        tiroir.classList.toggle('open', ouvrir);
+        burger.setAttribute('aria-expanded', String(ouvrir));
+        document.body.style.overflow = ouvrir ? 'hidden' : '';
+    };
 
-  function closeModal() {
-    if (modalOverlay) {
-      modalOverlay.classList.remove('active');
-      document.body.style.overflow = '';
-    }
-  }
+    burger.addEventListener('click', () => basculer(!tiroir.classList.contains('open')));
+    tiroir.querySelectorAll('a').forEach((lien) => lien.addEventListener('click', () => basculer(false)));
 
-  // Product card click handlers
-  productCards.forEach(card => {
-    card.addEventListener('click', () => openModal(card));
-    card.addEventListener('keydown', e => {
-      if (e.key === 'Enter' || e.key === ' ') {
-        e.preventDefault();
-        openModal(card);
-      }
+    document.addEventListener('keydown', (evenement) => {
+        if (evenement.key === 'Escape') basculer(false);
     });
-    card.setAttribute('tabindex', '0');
-    card.setAttribute('role', 'button');
-    card.setAttribute('aria-label', 'Voir les détails : ' + card.dataset.name);
-  });
+}
 
-  // Modal close handlers
-  if (modalClose) {
-    modalClose.addEventListener('click', closeModal);
-  }
-  
-  if (modalOverlay) {
-    modalOverlay.addEventListener('click', e => {
-      if (e.target === modalOverlay) {
-        closeModal();
-      }
-    });
-  }
+/* =========================================================
+   2. ANIMATIONS
+   ========================================================= */
+function initialiserAnimations() {
+    const elements = document.querySelectorAll('.reveal');
+    if (elements.length === 0) return;
 
-  document.addEventListener('keydown', e => {
-    if (e.key === 'Escape') {
-      closeModal();
-    }
-  });
-
-  const modalCTA = document.getElementById('modalCta');
-  if (modalCTA) {
-    modalCTA.addEventListener('click', closeModal);
-  }
-
-  // ===== PHOTO UPLOAD AREA =====
-  const uploadArea = document.querySelector('.upload-area');
-  const photoInput = document.getElementById('photoInput');
-
-  if (uploadArea && photoInput) {
-    uploadArea.addEventListener('click', () => photoInput.click());
-    uploadArea.addEventListener('keydown', e => {
-      if (e.key === 'Enter' || e.key === ' ') {
-        e.preventDefault();
-        photoInput.click();
-      }
-    });
-
-    uploadArea.addEventListener('dragover', e => {
-      e.preventDefault();
-      uploadArea.style.borderColor = 'var(--oak)';
-      uploadArea.style.background = 'var(--oak-pale)';
-    });
-
-    uploadArea.addEventListener('dragleave', () => {
-      uploadArea.style.borderColor = '';
-      uploadArea.style.background = '';
-    });
-
-    uploadArea.addEventListener('drop', e => {
-      e.preventDefault();
-      uploadArea.style.borderColor = '';
-      uploadArea.style.background = '';
-      
-      const count = e.dataTransfer.files.length;
-      const plural = count > 1 ? 's' : '';
-      uploadArea.querySelector('p').textContent = 
-        `${count} photo${plural} sélectionnée${plural}`;
-    });
-
-    photoInput.addEventListener('change', () => {
-      const count = photoInput.files.length;
-      if (count) {
-        const plural = count > 1 ? 's' : '';
-        uploadArea.querySelector('p').textContent = 
-          `${count} photo${plural} sélectionnée${plural}`;
-      }
-    });
-  }
-
-  // ===== FORM VALIDATION =====
-  const devisForm = document.getElementById('devisForm');
-  
-  // Custom validation messages
-  const validationMessages = {
-    prenom: 'Le prénom est requis',
-    nom: 'Le nom est requis',
-    email: 'Un email valide est requis (ex: email@exemple.fr)',
-    phone: 'Le numéro de téléphone doit être valide (ex: 06 XX XX XX XX)',
-    projet: 'Veuillez sélectionner un type de projet',
-    description: 'La description du projet est requise (minimum 10 caractères)'
-  };
-
-  // Add real-time validation feedback
-  if (devisForm) {
-    const formInputs = devisForm.querySelectorAll('input, select, textarea');
-    
-    formInputs.forEach(input => {
-      input.addEventListener('blur', () => {
-        validateField(input, devisForm);
-      });
-      
-      input.addEventListener('input', () => {
-        if (input.classList.contains('field-error')) {
-          validateField(input, devisForm);
-        }
-      });
-    });
-
-    // Form submission with validation
-    devisForm.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      
-      // Validate all fields
-      let isValid = true;
-      const requiredInputs = devisForm.querySelectorAll('[required]');
-      
-      requiredInputs.forEach(input => {
-        if (!validateField(input, devisForm)) {
-          isValid = false;
-        }
-      });
-
-      if (!isValid) {
-        // Show error message and scroll to first error
-        const firstError = devisForm.querySelector('.field-error');
-        if (firstError) {
-          firstError.scrollIntoView({ behavior: 'smooth', block: 'center' });
-          firstError.focus();
-        }
+    if (!('IntersectionObserver' in window)) {
+        elements.forEach((element) => element.classList.add('visible'));
         return;
-      }
+    }
 
-      const submitBtn = document.getElementById('submitBtn');
-      submitBtn.textContent = 'Envoi en cours…';
-      submitBtn.disabled = true;
+    const observateur = new IntersectionObserver((entrees) => {
+        entrees.forEach((entree) => {
+            if (entree.isIntersecting) {
+                entree.target.classList.add('visible');
+                observateur.unobserve(entree.target);
+            }
+        });
+    }, { threshold: 0.12, rootMargin: '0px 0px -40px 0px' });
 
-      try {
-        const formData = new FormData(devisForm);
-        
-        // Ajouter le panier aux données
-        if (typeof panier !== 'undefined' && panier) {
-          formData.set('panier', JSON.stringify(panier.getData()));
-        }
-        
-        const response = await fetch('api/send-devis.php', {
-          method: 'POST',
-          body: formData
+    elements.forEach((element) => observateur.observe(element));
+}
+
+/* =========================================================
+   3. CATALOGUE : FILTRES + RECHERCHE AJAX
+   ========================================================= */
+function initialiserCatalogue() {
+    const grille = document.getElementById('productsGrid');
+    if (!grille) return;
+
+    // --- Filtres par matériau / type ---
+    const boutonsFiltre = document.querySelectorAll('.filter-btn');
+    boutonsFiltre.forEach((bouton) => {
+        bouton.addEventListener('click', () => {
+            boutonsFiltre.forEach((autre) => autre.classList.remove('active'));
+            bouton.classList.add('active');
+            etatCatalogue.filtre = bouton.dataset.filter || 'all';
+            appliquerFiltres();
+        });
+    });
+
+    // --- Recherche Ajax (débounce 300 ms) ---
+    const champ = document.getElementById('rechercheProduit');
+    const statut = document.getElementById('rechercheStatut');
+    const reinitialiser = document.getElementById('reinitialiserRecherche');
+
+    if (champ) {
+        let minuteur = null;
+
+        champ.addEventListener('input', () => {
+            clearTimeout(minuteur);
+            const recherche = champ.value.trim();
+
+            if (recherche.length < 2) {
+                etatCatalogue.idsRecherches = null;
+                if (statut) statut.textContent = '';
+                appliquerFiltres();
+                return;
+            }
+
+            minuteur = setTimeout(async () => {
+                try {
+                    const url = champ.dataset.urlRecherche + '&q=' + encodeURIComponent(recherche);
+                    const reponse = await fetch(url, { credentials: 'same-origin' });
+                    const donnees = await reponse.json();
+
+                    etatCatalogue.idsRecherches = donnees.success ? donnees.ids.map(Number) : null;
+
+                    if (statut) {
+                        statut.textContent = donnees.success
+                            ? donnees.total + ' résultat' + (donnees.total > 1 ? 's' : '')
+                            : '';
+                    }
+                    appliquerFiltres();
+                } catch (erreur) {
+                    console.error('[Recherche] Erreur :', erreur);
+                    if (statut) statut.textContent = '';
+                }
+            }, 300);
         });
 
-        const data = await response.json();
-
-        if (data.success) {
-          submitBtn.textContent = '✓ Devis envoyé — vous recevrez un email !';
-          submitBtn.style.background = '#3A7A4A';
-          devisForm.reset();
-          
-          // Clear error states
-          devisForm.querySelectorAll('.field-error').forEach(el => {
-            el.classList.remove('field-error');
-          });
-          
-          // Mettre à jour le résumé du panier
-          const summary = document.getElementById('panierSummary');
-          if (summary) {
-            summary.innerHTML = '<em>Panier vidé après envoi</em>';
-          }
-          
-          // Vider le panier après quelques secondes
-          if (typeof panier !== 'undefined' && panier) {
-            panier.items = [];
-            panier.updateUI();
-          }
-        } else {
-          submitBtn.textContent = '❌ ' + (data.message || 'Erreur lors de l\'envoi');
-          submitBtn.style.background = '#C33';
+        if (reinitialiser) {
+            reinitialiser.addEventListener('click', () => {
+                champ.value = '';
+                etatCatalogue.idsRecherches = null;
+                if (statut) statut.textContent = '';
+                appliquerFiltres();
+                champ.focus();
+            });
         }
-      } catch (err) {
-        console.error('Erreur:', err);
-        submitBtn.textContent = '❌ Erreur de connexion';
-        submitBtn.style.background = '#C33';
-      } finally {
-        setTimeout(() => {
-          submitBtn.disabled = false;
-          submitBtn.style.background = '';
-          submitBtn.textContent = '✉️ Envoyer ma demande de devis';
-        }, 3000);
-      }
-    });
-  }
-
-  // Validation function
-  function validateField(input, form) {
-    const fieldName = input.name;
-    let isValid = true;
-    let errorMsg = validationMessages[fieldName] || 'Champ invalide';
-
-    // Remove existing error message
-    const existingError = input.parentElement.querySelector('.field-error-msg');
-    if (existingError) {
-      existingError.remove();
     }
 
-    // Check required fields
-    if (input.hasAttribute('required') && !input.value.trim()) {
-      isValid = false;
-    }
-
-    // Email validation
-    if (fieldName === 'email' && input.value.trim()) {
-      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-      if (!emailRegex.test(input.value)) {
-        isValid = false;
-      }
-    }
-
-    // Phone validation (basic)
-    if (fieldName === 'phone' && input.value.trim()) {
-      const phoneRegex = /^[\d\s\-\+\(\)]{9,}$/;
-      if (!phoneRegex.test(input.value.replace(/\s/g, ''))) {
-        isValid = false;
-        errorMsg = 'Format de téléphone invalide';
-      }
-    }
-
-    // Description minimum length
-    if (fieldName === 'description' && input.value.trim()) {
-      if (input.value.trim().length < 10) {
-        isValid = false;
-        errorMsg = 'La description doit contenir au moins 10 caractères';
-      }
-    }
-
-    // Update UI
-    if (!isValid) {
-      input.classList.add('field-error');
-      const errorEl = document.createElement('div');
-      errorEl.className = 'field-error-msg';
-      errorEl.textContent = errorMsg;
-      errorEl.style.cssText = 'color: #C33; font-size: 12px; margin-top: 4px; display: block;';
-      input.parentElement.appendChild(errorEl);
-    } else {
-      input.classList.remove('field-error');
-    }
-
-    return isValid;
-  }
-
-
-  // ===== SMOOTH SCROLL LINKS =====
-  document.querySelectorAll('a[href^="#"]').forEach(link => {
-    link.addEventListener('click', e => {
-      const target = document.querySelector(link.getAttribute('href'));
-      if (target) {
-        e.preventDefault();
-        target.scrollIntoView({ behavior: 'smooth' });
-      }
-    });
-  });
-
-  // ===== PANIER ADD BUTTON MODAL =====
-  document.querySelectorAll('[data-add-panier]').forEach(btn => {
-    btn.addEventListener('click', (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      const card = btn.closest('[data-product-id]');
-      if (card) {
-        currentProductForCart = card;
-        document.getElementById('qtyProductName').textContent = card.dataset.name;
-        document.getElementById('qtyProductPrice').textContent = card.dataset.prix;
-        document.getElementById('qtyInput').value = '1';
-        updateQtyDisplay();
-        document.getElementById('qtyModal').classList.add('active');
-        document.body.style.overflow = 'hidden';
-        document.getElementById('qtyInput').focus();
-      }
-    });
-  });
-  
-  // Empêcher le clic sur le bouton détails d'ouvrir la modal si on y ajoute un bouton panier
-  document.querySelectorAll('.product-card').forEach(card => {
-    const detailBtn = card.querySelector('[data-details-btn]');
-    if (detailBtn) {
-      detailBtn.addEventListener('click', (e) => {
-        e.stopPropagation();
-      });
-    }
-  });
-
-})();
-
-// Fonction conforme d'ajout au panier avec quantité
-async function confirmAddToCart() {
-  if (!currentProductForCart) return;
-  
-  const qty = parseInt(document.getElementById('qtyInput').value) || 1;
-  const card = currentProductForCart;
-  const productId = card.dataset.productId;
-  
-  if (typeof panier !== 'undefined' && panier) {
-    const success = await panier.ajouter(productId, qty);
-    if (!success) {
-      alert('Impossible d’ajouter le produit au panier. Vérifiez la console ou rechargez la page.');
-      return;
-    }
-  }
-  
-  document.getElementById('qtyModal').classList.remove('active');
-  document.getElementById('panierModal').classList.add('active');
-  document.body.style.overflow = 'hidden';
-  currentProductForCart = null;
+    appliquerFiltres();
 }
 
-// Ouvrir le modal quantité depuis les détails du produit
-function openQtyModalFromDetails() {
-  const modalName = document.getElementById('modalName').textContent;
-  
-  // Trouver la carte de produit correspondante
-  const card = Array.from(document.querySelectorAll('[data-product-id]')).find(c => c.dataset.name === modalName);
-  
-  if (card) {
-    currentProductForCart = card;
-    document.getElementById('qtyProductName').textContent = card.dataset.name;
-    document.getElementById('qtyProductPrice').textContent = card.dataset.prix;
+/**
+ * Applique le filtre actif ET le résultat de recherche sur les cartes affichées.
+ */
+function appliquerFiltres() {
+    const grille = document.getElementById('productsGrid');
+    if (!grille) return;
+
+    const cartes = grille.querySelectorAll('.product-card');
+    let visibles = 0;
+
+    cartes.forEach((carte) => {
+        const correspondFiltre =
+            etatCatalogue.filtre === 'all' ||
+            carte.dataset.material === etatCatalogue.filtre ||
+            carte.dataset.type === etatCatalogue.filtre;
+
+        const correspondRecherche =
+            etatCatalogue.idsRecherches === null ||
+            etatCatalogue.idsRecherches.includes(Number(carte.dataset.productId));
+
+        const afficher = correspondFiltre && correspondRecherche;
+        carte.hidden = !afficher;
+        carte.style.display = afficher ? '' : 'none';
+
+        if (afficher) visibles++;
+    });
+
+    const compteur = document.getElementById('catalogueCompteur');
+    if (compteur) {
+        compteur.textContent = visibles + ' produit' + (visibles > 1 ? 's' : '') + ' affiché' + (visibles > 1 ? 's' : '');
+    }
+
+    const messageVide = document.getElementById('catalogueVide');
+    if (messageVide) messageVide.hidden = visibles !== 0;
+}
+
+/* =========================================================
+   4. MODALES
+   ========================================================= */
+function initialiserModales() {
+    const surcouche = document.getElementById('modalOverlay');
+    const fermer = document.getElementById('modalClose');
+
+    const fermerModal = () => {
+        if (surcouche) surcouche.classList.remove('active');
+        document.body.style.overflow = '';
+    };
+
+    if (fermer) fermer.addEventListener('click', fermerModal);
+    if (surcouche) {
+        surcouche.addEventListener('click', (e) => {
+            if (e.target === surcouche) fermerModal();
+        });
+    }
+
+    document.querySelectorAll('[data-close-modal]').forEach((bouton) => {
+        bouton.addEventListener('click', () => {
+            const modal = document.getElementById(bouton.dataset.closeModal);
+            if (modal) modal.classList.remove('active');
+            document.body.style.overflow = '';
+        });
+    });
+
+    document.addEventListener('keydown', (e) => {
+        if (e.key !== 'Escape') return;
+        document.querySelectorAll('.modal-overlay.active').forEach((modal) => {
+            modal.classList.remove('active');
+        });
+        document.body.style.overflow = '';
+    });
+
+    // Boutons « Ajouter au panier » des cartes produit
+    document.querySelectorAll('[data-add-panier]').forEach((bouton) => {
+        bouton.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            const carte = bouton.closest('[data-product-id]');
+            if (carte) ouvrirModalQuantite(carte);
+        });
+    });
+}
+
+/**
+ * Affiche la modale de détail d'un produit.
+ */
+function openModal(carte) {
+    if (!carte) return;
+
+    const surcouche = document.getElementById('modalOverlay');
+    if (!surcouche) return;
+
+    document.getElementById('modalName').textContent = carte.dataset.name || '';
+    document.getElementById('modalType').textContent =
+        (carte.dataset.materialLabel || '') + ' · ' + (carte.dataset.typeLabel || '');
+    document.getElementById('modalDesc').textContent = carte.dataset.desc || '';
+
+    const zoneImage = document.getElementById('modalImg');
+    const image = carte.querySelector('.product-image img');
+    const fond = carte.querySelector('.product-image-bg');
+    zoneImage.innerHTML = '';
+
+    if (image) {
+        const balise = document.createElement('img');
+        balise.src = image.src;
+        balise.alt = image.alt;
+        balise.loading = 'lazy';
+        zoneImage.appendChild(balise);
+    } else if (fond) {
+        zoneImage.className = 'modal-img ' + (fond.className || '');
+    }
+
+    const specifications = [
+        ['Prix indicatif', carte.dataset.prix],
+        ['Isolation', carte.dataset.uw],
+        ['Dimensions', carte.dataset.dims],
+        ['Coloris', carte.dataset.couleur]
+    ].filter(([, valeur]) => valeur && valeur.trim() !== '');
+
+    document.getElementById('modalSpecs').innerHTML = specifications
+        .map(([libelle, valeur]) => `
+          <dl class="modal-spec">
+            <dt>${libelle}</dt>
+            <dd>${valeur}</dd>
+          </dl>`)
+        .join('');
+
+    surcouche.classList.add('active');
+    document.body.style.overflow = 'hidden';
+}
+
+/**
+ * Ouvre la modale de choix de quantité pour une carte produit.
+ */
+function ouvrirModalQuantite(carte) {
+    currentProductForCart = carte;
+
+    document.getElementById('qtyProductName').textContent = carte.dataset.name || '';
+    document.getElementById('qtyProductPrice').textContent = carte.dataset.prix || '';
     document.getElementById('qtyInput').value = '1';
     updateQtyDisplay();
-    document.getElementById('modalOverlay').classList.remove('active');
-    document.getElementById('qtyModal').classList.add('active');
+
+    const modal = document.getElementById('qtyModal');
+    if (modal) modal.classList.add('active');
     document.body.style.overflow = 'hidden';
     document.getElementById('qtyInput').focus();
-  }
 }
 
-// Mettre à jour l'affichage du prix en fonction de la quantité
+/**
+ * Ouvre la modale quantité depuis la fiche produit détaillée.
+ */
+function openQtyModalFromDetails() {
+    const nom = document.getElementById('modalName').textContent;
+    const carte = Array.from(document.querySelectorAll('[data-product-id]'))
+        .find((c) => c.dataset.name === nom);
+
+    if (carte) {
+        document.getElementById('modalOverlay').classList.remove('active');
+        ouvrirModalQuantite(carte);
+    }
+}
+
+/**
+ * Met à jour l'affichage du prix en fonction de la quantité saisie.
+ */
 function updateQtyDisplay(delta = 0) {
-  const qtyInput = document.getElementById('qtyInput');
-  let qty = parseInt(qtyInput.value) || 1;
-  
-  if (delta) {
-    qty = Math.max(1, qty + delta);
-    qtyInput.value = qty;
-  }
-  
-  if (!currentProductForCart) return;
-  
-  // Extraire le prix numérique du texte (ex: "à partir de 1 800 €" → 1800, "à partir de 650 €" → 650)
-  const prixText = currentProductForCart.dataset.prix || 'à partir de 0 €';
-  // Match numbers with potential spaces between them (e.g., "1 800" or "10 000")
-  const prixMatch = prixText.match(/(\d+(?:\s+\d+)*)/);
-  const unitPrice = prixMatch ? parseInt(prixMatch[0].replace(/\s+/g, '')) : 0;
-  const totalPrice = unitPrice * qty;
-  
-  // Afficher le prix total
-  const totalPriceEl = document.getElementById('qtyTotalPrice');
-  if (totalPriceEl) {
-    totalPriceEl.textContent = `À partir de ${totalPrice} €`;
-  }
+    const champ = document.getElementById('qtyInput');
+    if (!champ) return;
+
+    let quantite = parseInt(champ.value, 10);
+    if (Number.isNaN(quantite)) quantite = 1;
+
+    if (delta) {
+        quantite = Math.max(1, Math.min(20, quantite + delta));
+        champ.value = String(quantite);
+    }
+
+    if (!currentProductForCart) return;
+
+    const prixUnitaire = parseFloat(currentProductForCart.dataset.prixNum) || 0;
+    const total = prixUnitaire * quantite;
+
+    const zoneTotal = document.getElementById('qtyTotalPrice');
+    if (zoneTotal) {
+        zoneTotal.textContent = total > 0
+            ? 'À partir de ' + new Intl.NumberFormat('fr-FR').format(total) + ' €'
+            : 'Sur devis';
+    }
 }
 
+/**
+ * Valide l'ajout au panier puis ouvre le récapitulatif.
+ */
+async function confirmAddToCart() {
+    if (!currentProductForCart) return;
 
+    const quantite = parseInt(document.getElementById('qtyInput').value, 10) || 1;
+    const idProduit = Number(currentProductForCart.dataset.productId);
+
+    const bouton = document.getElementById('qtyConfirmBtn');
+    if (bouton) bouton.disabled = true;
+
+    const succes = window.panier
+        ? await window.panier.ajouter(idProduit, quantite)
+        : false;
+
+    if (bouton) bouton.disabled = false;
+
+    if (!succes) {
+        alert('Impossible d\'ajouter ce produit au panier. Merci de réessayer.');
+        return;
+    }
+
+    document.getElementById('qtyModal').classList.remove('active');
+    document.getElementById('panierModal').classList.add('active');
+    currentProductForCart = null;
+}
+
+/* =========================================================
+   5. FORMULAIRE DE DEVIS
+   ========================================================= */
+function initialiserFormulaireDevis() {
+    const formulaire = document.getElementById('devisForm');
+    if (!formulaire) return;
+
+    const messages = {
+        prenom: 'Le prénom est requis (2 caractères minimum).',
+        nom: 'Le nom est requis (2 caractères minimum).',
+        email: 'Une adresse e-mail valide est requise.',
+        phone: 'Le numéro de téléphone est invalide.',
+        projet: 'Merci de choisir un type de projet.',
+        description: 'Décrivez votre projet en 10 caractères minimum.'
+    };
+
+    formulaire.querySelectorAll('input, select, textarea').forEach((champ) => {
+        champ.addEventListener('blur', () => validerChamp(champ, messages));
+        champ.addEventListener('input', () => {
+            if (champ.classList.contains('field-error')) validerChamp(champ, messages);
+        });
+    });
+
+    formulaire.addEventListener('submit', async (evenement) => {
+        evenement.preventDefault();
+
+        let valide = true;
+        formulaire.querySelectorAll('input, select, textarea').forEach((champ) => {
+            if (!validerChamp(champ, messages)) valide = false;
+        });
+
+        if (!valide) {
+            const premiereErreur = formulaire.querySelector('.field-error');
+            if (premiereErreur) {
+                premiereErreur.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                premiereErreur.focus();
+            }
+            return;
+        }
+
+        const bouton = document.getElementById('submitBtn');
+        const texteInitial = bouton.textContent;
+        bouton.disabled = true;
+        bouton.textContent = 'Envoi en cours…';
+
+        try {
+            const donnees = new FormData(formulaire);
+            if (window.panier) {
+                donnees.set('panier', JSON.stringify(window.panier.items));
+            }
+
+            const reponse = await fetch('index.php?controleur=Devis&action=envoyer', {
+                method: 'POST',
+                body: donnees
+            });
+            const resultat = await reponse.json();
+
+            if (resultat.success) {
+                bouton.textContent = '✓ Demande envoyée !';
+                bouton.style.background = '#2E7D4F';
+                formulaire.reset();
+
+                const resume = document.getElementById('panierSummary');
+                if (resume) resume.innerHTML = '<em>Demande envoyée — panier remis à zéro.</em>';
+
+                if (window.panier) {
+                    window.panier.items = [];
+                    window.panier.afficher();
+                }
+            } else {
+                bouton.textContent = '❌ ' + (resultat.message || 'Erreur lors de l\'envoi');
+                bouton.style.background = '#C0392B';
+            }
+        } catch (erreur) {
+            console.error('[Devis] Erreur :', erreur);
+            bouton.textContent = '❌ Connexion au serveur impossible';
+            bouton.style.background = '#C0392B';
+        } finally {
+            setTimeout(() => {
+                bouton.disabled = false;
+                bouton.style.background = '';
+                bouton.textContent = texteInitial;
+            }, 4000);
+        }
+    });
+}
+
+/**
+ * Valide un champ et affiche / retire le message d'erreur.
+ */
+function validerChamp(champ, messages) {
+    const nom = champ.name;
+    let valide = true;
+    let message = messages[nom] || 'Champ invalide.';
+    const valeur = (champ.value || '').trim();
+
+    if (champ.hasAttribute('required') && valeur === '') {
+        valide = false;
+    } else if (valeur !== '') {
+        if (nom === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(valeur)) {
+            valide = false;
+        }
+        if (nom === 'phone' && !/^[0-9+\s().-]{9,20}$/.test(valeur)) {
+            valide = false;
+            message = 'Format de téléphone invalide (ex : 06 12 34 56 78).';
+        }
+        if (nom === 'prenom' && valeur.length < 2) valide = false;
+        if (nom === 'nom' && valeur.length < 2) valide = false;
+        if (nom === 'description' && valeur.length < 10) {
+            valide = false;
+            message = 'La description doit contenir au moins 10 caractères.';
+        }
+    }
+
+    const ancienMessage = champ.parentElement.querySelector('.field-error-msg');
+    if (ancienMessage) ancienMessage.remove();
+
+    if (!valide) {
+        champ.classList.add('field-error');
+        champ.setAttribute('aria-invalid', 'true');
+        const alerte = document.createElement('span');
+        alerte.className = 'field-error-msg';
+        alerte.textContent = message;
+        champ.parentElement.appendChild(alerte);
+    } else {
+        champ.classList.remove('field-error');
+        champ.removeAttribute('aria-invalid');
+    }
+
+    return valide;
+}
+
+/* =========================================================
+   6. RÉSUMÉ DU PANIER DANS LE FORMULAIRE
+   ========================================================= */
+function initialiserResumePanier() {
+    const resume = document.getElementById('panierSummary');
+    const champCache = document.getElementById('panierData');
+    if (!resume) return;
+
+    const rafraichir = (items) => {
+        if (!items || items.length === 0) {
+            resume.innerHTML = '<em>Aucun produit sélectionné</em><br>'
+                + '<small>Ajoutez des produits depuis le catalogue pour les joindre à votre demande.</small>';
+            if (champCache) champCache.value = '[]';
+            return;
+        }
+
+        const lignes = items
+            .map((item) => '<li>' + echapperHtml(item.name) + ' (×' + item.qty + ')</li>')
+            .join('');
+
+        resume.innerHTML = '<strong>' + items.length + ' produit(s) dans votre demande :</strong>'
+            + '<ul class="resume-liste">' + lignes + '</ul>';
+
+        if (champCache) champCache.value = JSON.stringify(items);
+    };
+
+    document.addEventListener('panier:maj', (evenement) => rafraichir(evenement.detail.items));
+}
+
+/**
+ * Échappe une chaîne avant insertion dans le DOM.
+ */
+function echapperHtml(texte) {
+    const conteneur = document.createElement('div');
+    conteneur.textContent = String(texte ?? '');
+    return conteneur.innerHTML;
+}

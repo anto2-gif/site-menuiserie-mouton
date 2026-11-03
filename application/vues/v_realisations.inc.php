@@ -1,57 +1,67 @@
-<!-- ========== RÉALISATIONS ========== -->
 <?php
-$realisations = GestionBoutique::getLesRealisations();
+/**
+ * Section « Réalisations » de la page d'accueil.
+ *
+ * Données : VariablesGlobales::$lesRealisations (chargées par le contrôleur).
+ */
+$lesRealisations = VariablesGlobales::$lesRealisations;
 ?>
 <section class="realisations" id="realisations" aria-label="Nos réalisations">
   <div class="container">
     <header class="section-header reveal">
-      <div class="section-tag" style="color: var(--oak);">Portfolio</div>
+      <div class="section-tag">Portfolio</div>
       <h2 class="section-title">Nos <em>réalisations</em></h2>
       <p class="section-desc">Quelques chantiers récents qui illustrent la diversité et la qualité de notre travail.</p>
     </header>
 
-    <?php if (empty($realisations)): ?>
+    <?php if (empty($lesRealisations)): ?>
       <div class="portfolio-grid">
         <div class="portfolio-item portfolio-item-1">
-          <div class="portfolio-bg" style="background: linear-gradient(135deg, #4A3828 0%, #8B6940 35%, #C8A96E 60%, #6B4A2A 100%);"></div>
+          <div class="portfolio-bg portfolio-bg-1"></div>
           <div class="portfolio-overlay">
             <div class="portfolio-info">
-              <h4>Rénovation complète maison normande</h4>
+              <h3>Rénovation complète maison normande</h3>
               <p>12 fenêtres bois · Rouen · 2024</p>
             </div>
           </div>
         </div>
         <div class="portfolio-item portfolio-item-2">
-          <div class="portfolio-bg" style="background: linear-gradient(135deg, #B8C8D8 0%, #7A9AB8 50%, #3A5A78 100%);"></div>
+          <div class="portfolio-bg portfolio-bg-2"></div>
           <div class="portfolio-overlay">
             <div class="portfolio-info">
-              <h4>Baie vitrée sur mesure</h4>
+              <h3>Baie vitrée sur mesure</h3>
               <p>Alu · Caen · 2024</p>
             </div>
           </div>
         </div>
       </div>
+      <p class="realisations-note">
+        Portfolio en cours d'enrichissement — retrouvez nos chantiers au fil des publications.
+      </p>
     <?php else: ?>
       <div class="portfolio-grid">
-        <?php foreach ($realisations as $index => $real): ?>
+        <?php foreach ($lesRealisations as $index => $real): ?>
           <?php
-            $imageUrl = '';
+            $imageUrl  = '';
             if (!empty($real->image)) {
-                $imageUrl = Chemins::IMAGES . 'realisations/' . htmlspecialchars($real->image);
+                $imageUrl = Chemins::IMAGES_REALISATIONS . $real->image;
             }
-            $bgStyle = $imageUrl ? "background-image:url('" . $imageUrl . "'); background-size:cover; background-position:center;" : "background: linear-gradient(135deg, #4A3828 0%, #8B6940 35%, #C8A96E 60%, #6B4A2A 100%);";
-            $subtitle = trim($real->annee . ' · ' . $real->lieu . ' · ' . $real->materiau);
+            $style     = $imageUrl !== ''
+                ? "background-image:url('" . htmlspecialchars($imageUrl, ENT_QUOTES) . "');background-size:cover;background-position:center;"
+                : '';
+            $classeBg  = $imageUrl === '' ? ' portfolio-bg-1' : '';
+            $sousTitre = trim(($real->annee ?? '') . ' · ' . ($real->lieu ?? '') . ' · ' . ($real->materiau ?? ''), ' ·');
+            $classeItem = 'portfolio-item-' . (($index % 3) + 1);
           ?>
-          <?php 
-          // Cycle classes 1, 2, 3 for the masonry layout
-          $itemClass = 'portfolio-item-' . (($index % 3) + 1); 
-          ?>
-          <div class="portfolio-item <?php echo $itemClass; ?>">
-            <div class="portfolio-bg" style="<?php echo $bgStyle; ?>"></div>
+          <div class="portfolio-item <?php echo $classeItem; ?>">
+            <div class="portfolio-bg<?php echo $classeBg; ?>" style="<?php echo $style; ?>"></div>
             <div class="portfolio-overlay">
               <div class="portfolio-info">
-                <h4><?php echo htmlspecialchars($real->titre); ?></h4>
-                <p><?php echo htmlspecialchars($subtitle); ?></p>
+                <h3><?php echo htmlspecialchars((string) $real->titre); ?></h3>
+                <p><?php echo htmlspecialchars($sousTitre); ?></p>
+                <?php if (!empty($real->description)): ?>
+                  <p class="portfolio-desc"><?php echo htmlspecialchars(mb_strimwidth((string) $real->description, 0, 120, '…')); ?></p>
+                <?php endif; ?>
               </div>
             </div>
           </div>

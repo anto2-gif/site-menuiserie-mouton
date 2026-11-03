@@ -1,58 +1,95 @@
+<?php
+/**
+ * En-tête commun du site public.
+ *
+ * Variables lues : VariablesGlobales::$titrePage, ::$descriptionPage, ::$prefixeAncre
+ * Aucune requête base de données n'est faite ici (règle MVC).
+ */
+$utilisateurConnecte = $_SESSION['utilisateur'] ?? null;
+$prefixe             = VariablesGlobales::$prefixeAncre;
+
+// URL absolue de la page (nécessaire pour les balises Open Graph)
+$protocole  = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
+$hote       = $_SERVER['HTTP_HOST'] ?? 'localhost';
+$urlCourante = $protocole . '://' . $hote . ($_SERVER['REQUEST_URI'] ?? '/');
+$imagePartage = $protocole . '://' . $hote . '/' . Chemins::IMAGES_PRODUITS . 'fenetreAluBlanc.jpg';
+?>
 <!DOCTYPE html>
 <html lang="fr">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="Menuiserie Mouton – Expert en fenêtres, portes d'entrée et volets sur mesure. Artisan menuisier, pose et installation en Normandie.">
-  <meta name="keywords" content="menuiserie, fenêtres, portes, volets, PVC, bois, aluminium, Mouton, artisan, sur mesure, rénovation">
-  <title>Menuiserie Mouton – Le Meilleur Choix pour votre Maison</title>
-  <link href="<?php echo Chemins::STYLES . 'style.css'; ?>" rel="stylesheet" type="text/css">
-  <?php if (isset($_GET['action']) && $_GET['action'] === 'admin'): ?>
-  <link href="<?php echo Chemins::STYLES . 'admin.css'; ?>" rel="stylesheet" type="text/css">
-  <?php endif; ?>
-  <link rel="shortcut icon" type="image/jpeg" href="<?php echo Chemins::IMAGES . 'favicon.ico'; ?>">
+  <title><?php echo htmlspecialchars(VariablesGlobales::$titrePage); ?></title>
+  <meta name="description" content="<?php echo htmlspecialchars(VariablesGlobales::$descriptionPage); ?>">
+  <meta name="robots" content="index, follow">
+  <link rel="canonical" href="<?php echo htmlspecialchars($urlCourante); ?>">
+
+  <!-- Open Graph (partage sur les réseaux sociaux) -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Menuiserie Mouton">
+  <meta property="og:locale" content="fr_FR">
+  <meta property="og:title" content="<?php echo htmlspecialchars(VariablesGlobales::$titrePage); ?>">
+  <meta property="og:description" content="<?php echo htmlspecialchars(VariablesGlobales::$descriptionPage); ?>">
+  <meta property="og:url" content="<?php echo htmlspecialchars($urlCourante); ?>">
+  <meta property="og:image" content="<?php echo htmlspecialchars($imagePartage); ?>">
+
+  <link rel="icon" type="image/svg+xml" href="<?php echo Chemins::IMAGES; ?>favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=DM+Sans:wght@300;400;500;700&display=swap" rel="stylesheet">
+  <link href="<?php echo Chemins::STYLES; ?>style.css" rel="stylesheet">
+  <link href="<?php echo Chemins::STYLES; ?>composants.css" rel="stylesheet">
 </head>
 <body>
 
-<!-- NAVIGATION -->
-<nav class="nav" id="nav" role="navigation" aria-label="Navigation principale">
-  <div class="container" style="display: flex; justify-content: space-between; align-items: center; height: 72px;">
-    <a href="index.php" class="nav-logo" aria-label="Menuiserie Mouton - Retour à l'accueil">
+<a class="skip-link" href="#contenu">Aller au contenu principal</a>
+
+<!-- ========== NAVIGATION ========== -->
+<nav class="nav" id="nav" aria-label="Navigation principale">
+  <div class="container nav-inner">
+    <a href="index.php" class="nav-logo" aria-label="Menuiserie Mouton, retour à l'accueil">
       <span class="nav-logo-main">Menuiserie Mouton</span>
       <span class="nav-logo-sub">Emmanuel Mouton · Artisan</span>
     </a>
-    <ul class="nav-links" role="list">
-      <li><a href="#accueil">Accueil</a></li>
-      <li><a href="#services">Services</a></li>
-      <li><a href="#catalogue">Catalogue</a></li>
-      <li><a href="#realisations">Réalisations</a></li>
-      <li><a href="#avis">Avis</a></li>
-      <li><a href="#contact" class="nav-cta">Devis gratuit</a></li>
+
+    <ul class="nav-links">
+      <li><a href="<?php echo $prefixe; ?>#accueil">Accueil</a></li>
+      <li><a href="<?php echo $prefixe; ?>#services">Services</a></li>
+      <li><a href="index.php?controleur=Produit&amp;action=afficher"
+             <?php echo VariablesGlobales::$categorieCourante !== '' ? 'aria-current="page"' : ''; ?>>Catalogue</a></li>
+      <li><a href="<?php echo $prefixe; ?>#realisations">Réalisations</a></li>
+      <li><a href="<?php echo $prefixe; ?>#avis">Avis</a></li>
+      <li><a href="<?php echo $prefixe; ?>#contact" class="nav-cta">Devis gratuit</a></li>
     </ul>
-    <div style="display: flex; gap: 15px; align-items: center;">
-      <button class="nav-burger" id="burgerBtn" aria-label="Menu" aria-expanded="false" aria-controls="navDrawer">
+
+    <div class="nav-actions">
+      <button type="button" id="panierBtn" class="nav-panier" aria-label="Ouvrir le panier">
+        <span aria-hidden="true">🛒</span>
+        <span id="panierCount" class="nav-panier-badge" hidden>0</span>
+      </button>
+
+      <?php if ($utilisateurConnecte !== null): ?>
+        <a href="index.php?controleur=Admin&amp;action=index" class="nav-btn nav-btn-oak">⚙️ Admin</a>
+        <a href="index.php?controleur=Admin&amp;action=deconnexion" class="nav-btn nav-btn-danger">🚪 Déconnexion</a>
+      <?php else: ?>
+        <a href="index.php?controleur=Admin&amp;action=connexion" class="nav-btn nav-btn-oak">⚙️ Admin</a>
+      <?php endif; ?>
+
+      <button type="button" class="nav-burger" id="burgerBtn" aria-label="Ouvrir le menu" aria-expanded="false" aria-controls="navDrawer">
         <span></span><span></span><span></span>
       </button>
-      <button id="panierBtn" style="position: relative; background: none; border: none; cursor: pointer; padding: 8px 12px; font-size: 20px;" aria-label="Panier">
-        🛒
-        <span id="panierCount" style="position: absolute; top: -5px; right: -5px; background: #C8A96E; color: white; border-radius: 50%; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: bold; display: none;"></span>
-      </button>
-      <?php if (isset($_SESSION['login_admin'])): ?>
-        <a href="index.php?action=admin&cas=afficherIndexAdmin" id="adminBtn" style="background: #C8A96E; color: white; padding: 8px 16px; border-radius: 4px; text-decoration: none; font-size: 14px; font-weight: 500;">⚙️ Admin</a>
-        <a href="index.php?action=admin&cas=seDeconnecter" style="background: #dc3545; color: white; padding: 8px 16px; border-radius: 4px; text-decoration: none; font-size: 14px; font-weight: 500;">🚪 Déconnexion</a>
-      <?php else: ?>
-        <a href="index.php?action=admin" id="adminBtn" style="background: #C8A96E; color: white; padding: 8px 16px; border-radius: 4px; text-decoration: none; font-size: 14px; font-weight: 500;">⚙️ Admin</a>
-      <?php endif; ?>
     </div>
   </div>
 </nav>
 
-<!-- Mobile drawer -->
+<!-- Menu mobile -->
 <div class="nav-drawer" id="navDrawer" role="dialog" aria-modal="true" aria-label="Menu mobile">
-  <a href="#accueil" class="nav-drawer-link">Accueil</a>
-  <a href="#services" class="nav-drawer-link">Services</a>
-  <a href="#catalogue" class="nav-drawer-link">Catalogue</a>
-  <a href="#realisations" class="nav-drawer-link">Réalisations</a>
-  <a href="#avis" class="nav-drawer-link">Avis clients</a>
-  <a href="#contact" class="nav-drawer-link" style="color: var(--oak);">Devis gratuit →</a>
+  <a href="<?php echo $prefixe; ?>#accueil" class="nav-drawer-link">Accueil</a>
+  <a href="<?php echo $prefixe; ?>#services" class="nav-drawer-link">Services</a>
+  <a href="index.php?controleur=Produit&amp;action=afficher" class="nav-drawer-link">Catalogue</a>
+  <a href="<?php echo $prefixe; ?>#realisations" class="nav-drawer-link">Réalisations</a>
+  <a href="<?php echo $prefixe; ?>#avis" class="nav-drawer-link">Avis clients</a>
+  <a href="<?php echo $prefixe; ?>#contact" class="nav-drawer-link nav-drawer-cta">Devis gratuit →</a>
 </div>
+
+<main id="contenu">

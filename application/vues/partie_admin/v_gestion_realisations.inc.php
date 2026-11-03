@@ -1,55 +1,78 @@
-<!-- FORM AJOUT -->
-<fieldset class="add-fieldset">
-  <legend>➕ Ajouter une réalisation</legend>
-  <form method="post" action="index.php?action=admin&cas=ajouterRealisation">
-    <div class="form-grid form-grid-2" style="margin-top:18px;">
-      <div class="form-group">
-        <label class="form-label">Titre du projet *</label>
-        <input type="text" name="titre" class="form-control" placeholder="Ex: Rénovation maison normande" required>
-      </div>
-      <div class="form-group">
-        <label class="form-label">Image (nom de fichier)</label>
-        <input type="text" name="image" class="form-control" placeholder="realisation-01.jpg">
-      </div>
-      <div class="form-group">
-        <label class="form-label">Lieu</label>
-        <input type="text" name="lieu" class="form-control" placeholder="Ex: Rouen, Seine-Maritime">
-      </div>
-      <div class="form-group">
-        <label class="form-label">Année</label>
-        <input type="text" name="annee" class="form-control" placeholder="<?= date('Y') ?>">
-      </div>
-      <div class="form-group">
-        <label class="form-label">Matériau</label>
-        <input type="text" name="materiau" class="form-control" placeholder="Ex: Bois, PVC, Aluminium">
-      </div>
-    </div>
-    <div class="form-group" style="margin-top:16px;">
-      <label class="form-label">Description</label>
-      <textarea name="description" class="form-control"
-        placeholder="Courte description du chantier réalisé…"></textarea>
-    </div>
-    <div style="margin-top:20px;">
-      <button type="submit" class="btn btn-primary">✓ Ajouter la réalisation</button>
-    </div>
-  </form>
-</fieldset>
+<?php
+/**
+ * Gestion des réalisations : ajout et suppression.
+ *
+ * Variables : $realisations
+ */
+?>
+<!-- Formulaire d'ajout -->
+<div class="admin-panel">
+  <div class="admin-panel-header">
+    <h2>➕ Ajouter une réalisation</h2>
+    <span class="badge"><?php echo count($realisations); ?> réalisation(s)</span>
+  </div>
+  <div class="admin-panel-body">
+    <form class="admin-form" method="post" action="index.php?controleur=Admin&amp;action=ajouterRealisation">
+      <?php echo Controleur::champCsrf(); ?>
 
-<!-- TABLE RÉALISATIONS -->
-<div class="panel">
-  <div class="panel-header">
-    <span class="panel-title">📋 Réalisations publiées <span
-        style="font-weight:400;color:var(--text-muted);">(<?= count($lesRealisations) ?>)</span></span>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label" for="titre">Titre du chantier <span class="req">*</span></label>
+          <input class="form-control" type="text" id="titre" name="titre"
+                 placeholder="Ex : Rénovation maison normande" required maxlength="200">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="image">Image (nom de fichier)</label>
+          <input class="form-control" type="text" id="image" name="image"
+                 placeholder="RenoFenetre.png" maxlength="200">
+          <span class="form-hint">Fichier à placer dans public/images/realisations/.</span>
+        </div>
+      </div>
+
+      <div class="form-row-3">
+        <div class="form-group">
+          <label class="form-label" for="lieu">Lieu</label>
+          <input class="form-control" type="text" id="lieu" name="lieu" placeholder="Rouen" maxlength="100">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="annee">Année</label>
+          <input class="form-control" type="text" id="annee" name="annee"
+                 value="<?php echo date('Y'); ?>" maxlength="10">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="materiau">Matériau</label>
+          <input class="form-control" type="text" id="materiau" name="materiau"
+                 placeholder="Bois, PVC, Aluminium" maxlength="100">
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="description">Description</label>
+        <textarea class="form-control" id="description" name="description"
+                  placeholder="Courte description du chantier réalisé…"></textarea>
+      </div>
+
+      <div class="form-actions">
+        <button type="submit" class="btn btn-success">✓ Ajouter la réalisation</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Tableau -->
+<div class="admin-panel">
+  <div class="admin-panel-header">
+    <h2>🖼️ Réalisations publiées</h2>
   </div>
 
-  <?php if (empty($lesRealisations)): ?>
+  <?php if (empty($realisations)): ?>
     <div class="empty-state">
-      <div class="empty-state-icon">🏗️</div>
+      <div class="empty-state-icon" aria-hidden="true">🏗️</div>
       <div class="empty-state-title">Aucune réalisation</div>
-      <div class="empty-state-text">Ajoutez des photos de chantiers pour enrichir votre portfolio.</div>
+      <div class="empty-state-text">Ajoutez des photos de chantiers pour enrichir le portfolio.</div>
     </div>
   <?php else: ?>
-    <div style="overflow-x:auto;">
+    <div class="table-responsive">
       <table class="admin-table">
         <thead>
           <tr>
@@ -61,23 +84,27 @@
           </tr>
         </thead>
         <tbody>
-          <?php foreach ($lesRealisations as $r): ?>
+          <?php foreach ($realisations as $realisation): ?>
             <tr>
               <td>
-                <strong><?= htmlspecialchars($r->titre ?? '') ?></strong>
-                <?php if (!empty($r->description)): ?>
-                  <br><small
-                    style="color:var(--text-muted);"><?= htmlspecialchars(mb_strimwidth($r->description, 0, 70, '…')) ?></small>
+                <strong><?php echo htmlspecialchars((string) $realisation->titre); ?></strong>
+                <?php if (!empty($realisation->description)): ?>
+                  <br><small class="texte-discret">
+                    <?php echo htmlspecialchars(mb_strimwidth((string) $realisation->description, 0, 70, '…')); ?>
+                  </small>
                 <?php endif; ?>
               </td>
-              <td><?= htmlspecialchars($r->lieu ?? '—') ?></td>
-              <td><?= htmlspecialchars($r->annee ?? '—') ?></td>
-              <td><?= htmlspecialchars($r->materiau ?? '—') ?></td>
-              <td style="text-align:center;">
-                <div class="actions" style="justify-content:center;">
-                  <a href="index.php?action=admin&cas=supprimerRealisation&idRealisation=<?= $r->id ?>"
-                    onclick="return confirm('Supprimer cette réalisation ?')" class="btn btn-danger btn-sm">🗑️
-                    Supprimer</a>
+              <td><?php echo htmlspecialchars((string) ($realisation->lieu ?: '—')); ?></td>
+              <td><?php echo htmlspecialchars((string) ($realisation->annee ?: '—')); ?></td>
+              <td><?php echo htmlspecialchars((string) ($realisation->materiau ?: '—')); ?></td>
+              <td>
+                <div class="td-actions">
+                  <form method="post" action="index.php?controleur=Admin&amp;action=supprimerRealisation"
+                        onsubmit="return confirm('Supprimer cette réalisation ?');">
+                    <?php echo Controleur::champCsrf(); ?>
+                    <input type="hidden" name="idRealisation" value="<?php echo (int) $realisation->id; ?>">
+                    <button type="submit" class="btn btn-danger btn-sm">🗑️ Supprimer</button>
+                  </form>
                 </div>
               </td>
             </tr>
