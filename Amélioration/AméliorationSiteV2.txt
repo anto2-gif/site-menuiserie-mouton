@@ -1,0 +1,5 @@
+éviter de mettre les données en brut dans le code html, pour tel et mail (privilégier texte dans image)
+
+pour envoyer devis, fontcion mail.php
+
+Ajouter panier pour examen (qui sera utile si jamais il fini par vendre des objets)

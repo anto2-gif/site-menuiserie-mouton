@@ -1,0 +1,13 @@
+# ===== Configuration locale (jamais versionnée : contient les identifiants MySQL) =====
+configs/mysql_config.class.php
+
+# ===== Fichiers envoyés par les clients (formulaire de devis) =====
+public/uploads/
+
+# ===== Environnement / outils =====
+.vs/
+.vscode/
+.freebuff/
+*.log
+Thumbs.db
+desktop.ini

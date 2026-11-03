@@ -1,0 +1,1 @@
+<!-- Ce fichier est maintenant intégré dans v_catalogue.inc.php -->
