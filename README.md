@@ -122,7 +122,7 @@ public/
 | `index.php` | Accueil (hero, services, catalogue, réalisations, avis, devis) |
 | `index.php?controleur=Produit&action=afficher` | Catalogue complet + recherche |
 | `index.php?controleur=Produit&action=afficher&categorie=Fenêtres` | Page d'une catégorie (paramètre = libellé) |
-| `index.php?controleur=Produit&action=rechercher&q=pvc` | Recherche Ajax (JSON) |
+| `index.php?controleur=Produit&action=rechercher&q=pvc` | Recherche Ajax (JSON) : identifiants filtrés + suggestions d'autocomplétion |
 | `index.php?controleur=Panier&action=lister` | Contenu du panier (JSON) |
 | `index.php?controleur=Admin&action=connexion` | Connexion au back-office |
 | `index.php?controleur=Admin&action=index` | Tableau de bord (statistiques) |
@@ -208,7 +208,7 @@ de la grille d'auto-évaluation.
 | 13 | Connexion au back-office + message d'erreur si mauvais mot de passe | `index.php?controleur=Admin&action=connexion` |
 | 14 | Tableau de bord : statistiques + dernières demandes | après connexion (`grandChef`) |
 | 15 | CRUD produits : tableau + ligne d'édition ouverte | `Admin&action=produits` |
-| 16 | Contrôle de saisie Ajax : « Cette catégorie existe déjà. » | `Admin&action=categories`, champ « Nouvelle catégorie » |
+| 16 | Contrôle de saisie Ajax : « Cette catégorie existe déjà. » / « Un produit porte déjà ce nom. » | `Admin&action=categories` puis `Admin&action=produits`, pendant la saisie |
 | 17 | Gestion des devis : tableau, statut modifiable | `Admin&action=devis` |
 | 18 | Accès refusé pour un compte non administrateur | connexion avec `commercial` |
 | 19 | Code : classe mère `ModelePDO`, requêtes préparées | `application/modeles/ModelePDO.class.php` |
@@ -229,7 +229,16 @@ de la grille d'auto-évaluation.
   compte `user` → **401** ; CSRF invalide → rejet ; suppression d'une catégorie
   non vide → refusée avec message.
 - 404 : catégorie, produit et page inexistants.
-- Responsive : 1440 px et 390 px, aucun débordement horizontal.
+- Responsive : 1440 px, 768 px et 390 px, aucun débordement horizontal.
+- Autocomplétion : « chene » → 2 suggestions, navigation clavier (flèches,
+  Entrée, Échap), grille filtrée sur le produit choisi.
+- Contrôle d'existence Ajax : nom déjà pris → `existe: true` ; nom libre →
+  `existe: false` ; appel sans session → **401**.
+- Images : 6 photos de produits, 0 image cassée, 2 en WebP (1875 → 88 Ko,
+  2237 → 98 Ko, 3038 → 201 Ko).
+- Contrastes : 93 éléments textuels mesurés sur le catalogue et 169 sur
+  l'accueil, **aucun** sous le seuil WCAG AA hors texte posé sur la photo du
+  hero (`--text-light` → #736F66, doré de texte → #7F6029).
 
 ---
 
@@ -240,3 +249,9 @@ de la grille d'auto-évaluation.
 - Les photos jointes sont stockées dans `public/uploads/` (non versionné).
 - Le site n'est pas encore déployé en ligne : la procédure d'hébergement
   (transfert FTP + import SQL + adaptation de `mysql_config`) reste à faire.
+- `robots.txt` est prêt à la racine ; `sitemap.xml` doit être généré **après**
+  la mise en ligne, une fois le domaine connu :
+  `php tools/generer_sitemap.php https://www.votre-domaine.fr`, puis décommenter
+  la ligne `Sitemap:` du `robots.txt`.
+- L'autocomplétion ne porte que sur la section catalogue de l'accueil : la page
+  `Produit&action=afficher` conserve les filtres mais pas le champ de recherche.

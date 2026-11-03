@@ -252,6 +252,30 @@ class ControleurAdmin extends Controleur
         $this->rediriger('index.php?controleur=Admin&action=produits');
     }
 
+    /**
+     * Vérifie en Ajax si un nom de produit existe déjà.
+     *
+     * URL : index.php?controleur=Admin&action=verifierProduit&nom=Fenêtre%20Chêne
+     */
+    public function verifierProduit(): void
+    {
+        if (!$this->estAdministrateurConnecte()) {
+            $this->json(['success' => false, 'message' => 'Session expirée.'], 401);
+        }
+
+        $nom = (string) $this->parametre('nom', '');
+        $id  = (int) $this->parametre('saufId', 0);
+
+        $existe = $nom !== '' && GestionBoutique::compterProduitsParNom($nom, $id) > 0;
+
+        $this->json([
+            'success' => true,
+            'nom'     => $nom,
+            'existe'  => $existe,
+            'message' => $existe ? 'Un produit porte déjà ce nom.' : 'Ce nom est disponible.',
+        ]);
+    }
+
     #endregion
 
     #region Catégories
@@ -340,7 +364,7 @@ class ControleurAdmin extends Controleur
      */
     public function verifierCategorie(): void
     {
-        if (!isset($_SESSION['utilisateur'])) {
+        if (!$this->estAdministrateurConnecte()) {
             $this->json(['success' => false, 'message' => 'Session expirée.'], 401);
         }
 
@@ -450,11 +474,19 @@ class ControleurAdmin extends Controleur
     #region Outils internes
 
     /**
+     * Un administrateur est-il connecté ? (sans redirection)
+     */
+    private function estAdministrateurConnecte(): bool
+    {
+        return isset($_SESSION['utilisateur']) && ($_SESSION['utilisateur']['role'] ?? '') === 'admin';
+    }
+
+    /**
      * Refuse l'accès aux visiteurs non authentifiés.
      */
     private function exigerAdministrateur(): void
     {
-        if (!isset($_SESSION['utilisateur']) || ($_SESSION['utilisateur']['role'] ?? '') !== 'admin') {
+        if (!$this->estAdministrateurConnecte()) {
             $this->messageFlash('error', 'Accès réservé : merci de vous identifier.');
             $this->rediriger('index.php?controleur=Admin&action=connexion');
         }

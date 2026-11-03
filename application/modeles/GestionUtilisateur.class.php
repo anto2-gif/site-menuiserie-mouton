@@ -17,6 +17,8 @@ class GestionUtilisateur extends ModelePDO
     /** Durée de validité du cookie « rester connecté » (7 jours) */
     public const DUREE_SOUVENIR = 7 * 24 * 3600;
 
+    #region Authentification
+
     /**
      * Vérifie un couple identifiant / mot de passe.
      *
@@ -101,14 +103,15 @@ class GestionUtilisateur extends ModelePDO
         return $utilisateur !== null && ($utilisateur->role ?? '') === 'admin';
     }
 
+    #endregion
+
+    #region Cookie de connexion automatique
+
     /*
-    |--------------------------------------------------------------------------
-    | Cookie « rester connecté »
-    |--------------------------------------------------------------------------
-    | Le cookie ne contient JAMAIS l'identifiant seul (il suffirait alors de le
-    | falsifier pour devenir administrateur). Il contient un jeton aléatoire
-    | dont seule l'empreinte SHA-256 est stockée en base.
-    */
+     * Le cookie ne contient JAMAIS l'identifiant seul (il suffirait alors de le
+     * falsifier pour devenir administrateur). Il contient un jeton aléatoire
+     * dont seule l'empreinte SHA-256 est stockée en base.
+     */
 
     /**
      * Crée un jeton de connexion automatique et renvoie la valeur du cookie.
@@ -147,4 +150,6 @@ class GestionUtilisateur extends ModelePDO
     {
         self::executer('UPDATE users SET jeton_remember = NULL WHERE id = :id', ['id' => $idUtilisateur]);
     }
+
+    #endregion
 }

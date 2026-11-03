@@ -180,6 +180,24 @@ class GestionBoutique extends ModelePDO
     }
 
     /**
+     * Indique combien de produits portent déjà ce nom (hors produit $saufId).
+     *
+     * Utilisé par la vérification Ajax du formulaire d'ajout : deux produits
+     * qui auraient exactement le même nom rendraient le catalogue ambigu.
+     *
+     * @param string $nomProduit Nom recherché
+     * @param int    $saufId     Produit à ignorer (cas d'une modification)
+     */
+    public static function compterProduitsParNom(string $nomProduit, int $saufId = 0): int
+    {
+        $total = self::recupererValeur(
+            'SELECT COUNT(*) FROM produits WHERE name = :name AND id <> :id',
+            ['name' => $nomProduit, 'id' => $saufId]
+        );
+        return (int) $total;
+    }
+
+    /**
      * Ajoute un produit.
      *
      * Les libellés (type_label / material_label) ne sont pas passés : ils sont

@@ -19,7 +19,9 @@
         <div class="form-group">
           <label class="form-label" for="nomProduit">Nom du produit <span class="req">*</span></label>
           <input class="form-control" type="text" id="nomProduit" name="nomProduit"
-                 placeholder="Ex : Fenêtre Chêne Naturel" required maxlength="150">
+                 placeholder="Ex : Fenêtre Chêne Naturel" required maxlength="150"
+                 autocomplete="off" aria-describedby="verifProduit">
+          <span class="form-hint" id="verifProduit" role="status" aria-live="polite"></span>
         </div>
         <div class="form-group">
           <label class="form-label" for="idCateg">Catégorie <span class="req">*</span></label>

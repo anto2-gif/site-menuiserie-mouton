@@ -103,7 +103,7 @@
         <div style="background: #F7F4EE; padding: 15px; border-radius: 6px; margin: 20px 0; border-left: 4px solid #C8A96E;">
           <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
             <label class="form-label" style="margin: 0;"><strong>🛒 Mon panier</strong></label>
-            <button type="button" id="panierBtnContact" class="btn-secondary" style="padding: 6px 12px; font-size: 12px; background: #C8A96E; color: white; border: none; border-radius: 4px; cursor: pointer;">
+            <button type="button" id="panierBtnContact" class="btn-secondary" style="padding: 6px 12px; font-size: 12px; background: var(--oak); color: var(--anthracite); border: none; border-radius: 4px; cursor: pointer;">
               Voir le panier
             </button>
           </div>

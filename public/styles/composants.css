@@ -23,7 +23,7 @@
   top: 0;
   z-index: 1100;
   background: var(--oak);
-  color: #fff;
+  color: var(--anthracite);
   padding: 12px 20px;
   border-radius: 0 0 6px 0;
   text-decoration: none;
@@ -62,7 +62,7 @@
   height: 19px;
   padding: 0 5px;
   background: var(--oak);
-  color: #fff;
+  color: var(--anthracite);
   border-radius: 10px;
   font-size: 11px;
   font-weight: 700;
@@ -83,7 +83,7 @@
   transition: opacity 0.2s, transform 0.2s;
 }
 .nav-btn:hover { transform: translateY(-1px); opacity: 0.92; }
-.nav-btn-oak { background: var(--oak); color: #fff; }
+.nav-btn-oak { background: var(--oak); color: var(--anthracite); }
 .nav-btn-danger { background: #C0392B; color: #fff; }
 
 .nav-drawer-cta { color: var(--oak) !important; font-weight: 600; }
@@ -126,6 +126,39 @@
   pointer-events: none;
 }
 
+/* Liste d'autocomplétion du champ de recherche (voir initialiserSuggestions) */
+.suggestions-produit {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  z-index: 60;
+  max-height: 320px;
+  overflow-y: auto;
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  box-shadow: var(--shadow-md);
+  padding: 4px 0;
+}
+.suggestions-produit[hidden] { display: none; }
+
+.suggestion-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 9px 14px;
+  cursor: pointer;
+  border-left: 2px solid transparent;
+}
+.suggestion-item:hover,
+.suggestion-item[aria-selected="true"] {
+  background: var(--oak-pale);
+  border-left-color: var(--oak-texte);
+}
+.suggestion-nom { font-size: 0.86rem; color: var(--anthracite); font-weight: 500; }
+.suggestion-details { font-size: 0.72rem; color: var(--text-light); }
+
 .pastille {
   display: inline-block;
   width: 8px;
@@ -165,7 +198,7 @@
 .lien-bouton {
   background: none;
   border: none;
-  color: var(--oak);
+  color: var(--oak-texte);
   text-decoration: underline;
   font-size: inherit;
   cursor: pointer;
@@ -204,7 +237,7 @@
   margin-bottom: 1.5rem;
   flex-wrap: wrap;
 }
-.fil-ariane a { color: var(--oak); text-decoration: none; }
+.fil-ariane a { color: var(--oak-texte); text-decoration: none; }
 .fil-ariane a:hover { text-decoration: underline; }
 
 .page-titre {
@@ -234,7 +267,7 @@
   background: #fff;
   transition: all 0.2s;
 }
-.puce:hover { border-color: var(--oak); color: var(--oak); }
+.puce:hover { border-color: var(--oak-texte); color: var(--oak-texte); }
 .puce-active { background: var(--anthracite); border-color: var(--anthracite); color: #fff; }
 
 /* --- Page d'erreur --- */
@@ -244,7 +277,7 @@
   font-family: var(--ff-display);
   font-size: clamp(5rem, 14vw, 10rem);
   line-height: 1;
-  color: var(--oak);
+  color: var(--oak-texte);
   opacity: 0.35;
   margin-bottom: 0.5rem;
 }
@@ -270,7 +303,7 @@
   color: var(--anthracite);
 }
 .page-legale p { color: var(--text-muted); line-height: 1.8; margin-bottom: 1rem; }
-.page-legale a { color: var(--oak); }
+.page-legale a { color: var(--oak-texte); }
 .page-legale-retour { margin-top: 3rem; }
 
 /* --- Modales : compléments --- */
@@ -336,7 +369,7 @@
   font-weight: 700;
   cursor: pointer;
 }
-.qty-step:hover { border-color: var(--oak); color: var(--oak); }
+.qty-step:hover { border-color: var(--oak-texte); color: var(--oak-texte); }
 
 .qty-total {
   display: flex;
@@ -349,7 +382,7 @@
   font-size: 0.85rem;
   color: var(--text-muted);
 }
-.qty-total strong { color: var(--oak); font-size: 1rem; }
+.qty-total strong { color: var(--oak-texte); font-size: 1rem; }
 
 /* --- Panier --- */
 .panier-lignes { display: flex; flex-direction: column; }
@@ -365,7 +398,7 @@
 
 .panier-ligne-nom { font-weight: 600; color: var(--anthracite); margin-bottom: 3px; }
 .panier-ligne-detail { font-size: 0.75rem; color: var(--text-light); margin-bottom: 5px; }
-.panier-ligne-prix { font-size: 0.85rem; color: var(--oak); font-weight: 600; }
+.panier-ligne-prix { font-size: 0.85rem; color: var(--oak-texte); font-weight: 600; }
 .panier-ligne-actions { text-align: right; }
 
 .panier-qte { display: flex; align-items: center; gap: 4px; justify-content: flex-end; margin-bottom: 8px; }
@@ -408,7 +441,7 @@
   font-weight: 600;
   color: var(--anthracite);
 }
-.panier-total strong { color: var(--oak); font-size: 1.1rem; }
+.panier-total strong { color: var(--oak-texte); font-size: 1.1rem; }
 
 .panier-mention { font-size: 0.72rem; color: var(--text-light); }
 .panier-vide { text-align: center; padding: 2rem 1rem; }

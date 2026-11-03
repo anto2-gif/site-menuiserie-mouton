@@ -20,6 +20,8 @@ class ControleurDevis extends Controleur
     /** Types MIME acceptés pour les photos */
     private const TYPES_PHOTO = ['image/jpeg', 'image/png', 'image/webp'];
 
+    #region Traitement de la demande
+
     /**
      * Traite la demande de devis.
      */
@@ -94,6 +96,10 @@ class ControleurDevis extends Controleur
         ]);
     }
 
+    #endregion
+
+    #region Validation
+
     /**
      * Valide les champs obligatoires.
      *
@@ -125,6 +131,10 @@ class ControleurDevis extends Controleur
 
         return $erreurs;
     }
+
+    #endregion
+
+    #region Photos
 
     /**
      * Enregistre les photos envoyées et renvoie leurs chemins.
@@ -181,4 +191,6 @@ class ControleurDevis extends Controleur
 
         return $enregistrees;
     }
+
+    #endregion
 }

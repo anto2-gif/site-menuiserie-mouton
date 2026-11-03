@@ -5,6 +5,8 @@
  */
 class ControleurPage extends Controleur
 {
+    #region Pages institutionnelles
+
     /**
      * Mentions légales.
      */
@@ -29,6 +31,10 @@ class ControleurPage extends Controleur
         );
     }
 
+    #endregion
+
+    #region Gabarit
+
     /**
      * Affiche une page statique dans le gabarit du site.
      */
@@ -44,4 +50,6 @@ class ControleurPage extends Controleur
         require Chemins::VUES_PERMANENTES . 'v_pied.inc.php';
         exit;
     }
+
+    #endregion
 }

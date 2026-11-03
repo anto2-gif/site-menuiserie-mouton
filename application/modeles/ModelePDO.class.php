@@ -23,6 +23,8 @@ abstract class ModelePDO
     /** @var string Texte de la dernière requête (utile en phase de débogage) */
     protected static string $requete = '';
 
+    #region Connexion
+
     /**
      * Ouvre la connexion à la base de données (une seule fois par requête).
      *
@@ -61,6 +63,10 @@ abstract class ModelePDO
     {
         return self::seConnecter();
     }
+
+    #endregion
+
+    #region Exécution des requêtes
 
     /**
      * Exécute une requête préparée.
@@ -127,4 +133,6 @@ abstract class ModelePDO
         $stmt->closeCursor();
         return $valeur === false ? null : $valeur;
     }
+
+    #endregion
 }

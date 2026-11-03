@@ -232,7 +232,7 @@ html, body {
   color: var(--text-muted);
   margin-bottom: 6px;
 }
-.page-breadcrumb a { color: var(--oak); text-decoration: none; }
+.page-breadcrumb a { color: var(--oak-texte); text-decoration: none; }
 .page-breadcrumb a:hover { text-decoration: underline; }
 
 /* ── Stats cards dashboard ── */
@@ -367,7 +367,7 @@ html, body {
   white-space: nowrap;
 }
 .btn:hover { transform: translateY(-1px); }
-.btn-primary { background: var(--oak); color: #fff; box-shadow: 0 2px 8px rgba(200,169,110,0.3); }
+.btn-primary { background: var(--oak); color: var(--anthracite); box-shadow: 0 2px 8px rgba(200,169,110,0.3); }
 .btn-primary:hover { background: var(--oak-dark); }
 .btn-success { background: var(--success); color: #fff; }
 .btn-success:hover { background: #246040; }
@@ -511,7 +511,7 @@ textarea.form-control { min-height: 90px; resize: vertical; }
 .login-card-header h1 {
   font-family: 'Cormorant Garamond', serif;
   font-size: 1.5rem;
-  color: var(--oak);
+  color: var(--oak-texte);
   margin: 0 0 4px;
   font-weight: 600;
 }
@@ -594,7 +594,7 @@ textarea.form-control { min-height: 90px; resize: vertical; }
 }
 #adminTriggerBtn:hover {
   background: var(--oak);
-  color: #fff;
+  color: var(--anthracite);
   border-color: var(--oak);
   box-shadow: 0 4px 14px rgba(200,169,110,0.4);
 }
@@ -638,7 +638,7 @@ textarea.form-control { min-height: 90px; resize: vertical; }
 }
 .admin-mobile-link.active {
   background: var(--oak);
-  color: #fff;
+  color: var(--anthracite);
   font-weight: 600;
 }
 

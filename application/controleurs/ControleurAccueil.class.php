@@ -8,6 +8,8 @@
  */
 class ControleurAccueil extends Controleur
 {
+    #region Affichage
+
     /**
      * Page d'accueil : hero, services, catalogue, réalisations, avis, contact.
      */
@@ -29,4 +31,6 @@ class ControleurAccueil extends Controleur
         require Chemins::VUES . 'v_contact.inc.php';
         require Chemins::VUES_PERMANENTES . 'v_pied.inc.php';
     }
+
+    #endregion
 }

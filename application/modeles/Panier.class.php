@@ -21,6 +21,8 @@ class Panier
     /** @var array<int, array<string, mixed>> Lignes du panier indexées par id produit */
     private array $items = [];
 
+    #region Lecture du panier
+
     public function __construct()
     {
         $this->charger();
@@ -76,6 +78,10 @@ class Panier
         }
         return round($total, 2);
     }
+
+    #endregion
+
+    #region Modification du panier
 
     /**
      * Ajoute un produit au panier (ou augmente sa quantité).
@@ -153,6 +159,10 @@ class Panier
         $this->enregistrer();
     }
 
+    #endregion
+
+    #region Export JSON
+
     /**
      * Représentation du panier pour les réponses JSON.
      *
@@ -166,4 +176,6 @@ class Panier
             'total'  => $this->getTotal(),
         ];
     }
+
+    #endregion
 }

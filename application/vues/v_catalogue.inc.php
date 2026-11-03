@@ -25,7 +25,14 @@ $lesProduits = VariablesGlobales::$lesProduits;
         <input type="search" id="rechercheProduit" class="recherche-champ"
                placeholder="Rechercher : chêne, PVC, baie vitrée…"
                autocomplete="off"
+               role="combobox"
+               aria-autocomplete="list"
+               aria-expanded="false"
+               aria-controls="suggestionsProduit"
+               aria-describedby="rechercheStatut"
                data-url-recherche="index.php?controleur=Produit&amp;action=rechercher">
+        <ul id="suggestionsProduit" class="suggestions-produit" role="listbox"
+            aria-label="Suggestions de produits" hidden></ul>
         <span id="rechercheStatut" class="recherche-statut" role="status" aria-live="polite"></span>
       </div>
 

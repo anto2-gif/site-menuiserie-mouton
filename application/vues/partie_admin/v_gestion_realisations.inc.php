@@ -24,7 +24,7 @@
         <div class="form-group">
           <label class="form-label" for="image">Image (nom de fichier)</label>
           <input class="form-control" type="text" id="image" name="image"
-                 placeholder="RenoFenetre.png" maxlength="200">
+                 placeholder="RenoFenetre.webp" maxlength="200">
           <span class="form-hint">Fichier à placer dans public/images/realisations/.</span>
         </div>
       </div>
@@ -76,6 +76,7 @@
       <table class="admin-table">
         <thead>
           <tr>
+            <th>Photo</th>
             <th>Titre</th>
             <th>Lieu</th>
             <th>Année</th>
@@ -86,6 +87,16 @@
         <tbody>
           <?php foreach ($realisations as $realisation): ?>
             <tr>
+              <td>
+                <?php if (!empty($realisation->image)): ?>
+                  <img class="vignette"
+                       src="<?php echo Chemins::IMAGES_REALISATIONS . htmlspecialchars((string) $realisation->image); ?>"
+                       alt="" width="48" height="36" loading="lazy"
+                       onerror="this.hidden = true;">
+                <?php else: ?>
+                  <span class="vignette vignette-vide" aria-hidden="true">🖼️</span>
+                <?php endif; ?>
+              </td>
               <td>
                 <strong><?php echo htmlspecialchars((string) $realisation->titre); ?></strong>
                 <?php if (!empty($realisation->description)): ?>

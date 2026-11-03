@@ -10,6 +10,8 @@
  */
 class ControleurPanier extends Controleur
 {
+    #region Actions du panier
+
     /**
      * Contenu courant du panier (appelé au chargement de la page).
      */
@@ -87,6 +89,10 @@ class ControleurPanier extends Controleur
         $this->repondre($panier, 'Panier vidé.');
     }
 
+    #endregion
+
+    #region Outils internes
+
     /**
      * Lit les données envoyées : corps JSON (fetch) ou formulaire classique.
      *
@@ -120,4 +126,6 @@ class ControleurPanier extends Controleur
             'total'   => $etat['total'],
         ]);
     }
+
+    #endregion
 }

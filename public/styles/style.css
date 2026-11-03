@@ -8,13 +8,17 @@
   --anthracite: #2C2B28;
   --anthracite-light: #3E3D39;
   --oak: #C8A96E;
+  /* Variante du doré réservée au TEXTE posé sur fond clair :
+     #C8A96E sur blanc ne donne que 2,04:1 (échec WCAG AA),
+     cette teinte descendue à 4,9:1 reste dans la même famille. */
+  --oak-texte: #7F6029;
   --oak-light: #E8D5B0;
   --oak-pale: #F5EED8;
   --cream: #F7F4EE;
   --white: #FEFDFB;
   --text-main: #1E1D1A;
   --text-muted: #6B6860;
-  --text-light: #9A9890;
+  --text-light: #736F66;
   --border: rgba(44,43,40,0.12);
   --border-strong: rgba(44,43,40,0.25);
   --ff-display: 'Cormorant Garamond', Georgia, serif;
@@ -80,7 +84,7 @@ button { cursor: pointer; font-family: var(--ff-body); border: none; background:
   font-weight: 300;
   letter-spacing: 0.25em;
   text-transform: uppercase;
-  color: var(--oak);
+  color: var(--oak-texte);
 }
 
 .nav-links { display: flex; gap: 2rem; align-items: center; }
@@ -121,7 +125,7 @@ button { cursor: pointer; font-family: var(--ff-body); border: none; background:
   line-height: 1;
 }
 .nav-cta::after { display: none !important; }
-.nav-cta:hover { background: var(--oak) !important; color: var(--white) !important; }
+.nav-cta:hover { background: var(--oak) !important; color: var(--anthracite) !important; }
 
 .nav-burger { display: none; flex-direction: column; gap: 5px; padding: 6px; }
 .nav-burger span { display: block; width: 22px; height: 1.5px; background: var(--anthracite); transition: 0.3s; }
@@ -220,7 +224,7 @@ button { cursor: pointer; font-family: var(--ff-body); border: none; background:
 
 .btn-primary {
   background: var(--oak);
-  color: var(--white);
+  color: var(--anthracite);
   padding: 0.9rem 2.2rem;
   border-radius: var(--radius);
   font-size: 0.8rem;
@@ -304,7 +308,7 @@ button { cursor: pointer; font-family: var(--ff-body); border: none; background:
   font-size: 0.65rem;
   letter-spacing: 0.3em;
   text-transform: uppercase;
-  color: var(--oak);
+  color: var(--oak-texte);
   font-weight: 400;
   margin-bottom: 1rem;
 }
@@ -320,7 +324,7 @@ button { cursor: pointer; font-family: var(--ff-body); border: none; background:
   color: var(--anthracite);
   margin-bottom: 1rem;
 }
-.section-title em { font-style: italic; color: var(--oak); }
+.section-title em { font-style: italic; color: var(--oak-texte); }
 .section-desc {
   font-size: 0.95rem;
   color: var(--text-muted);
@@ -376,7 +380,7 @@ button { cursor: pointer; font-family: var(--ff-body); border: none; background:
   font-size: 0.7rem;
   letter-spacing: 0.18em;
   text-transform: uppercase;
-  color: var(--oak);
+  color: var(--oak-texte);
   font-weight: 500;
   display: inline-flex; align-items: center; gap: 0.4rem;
   transition: gap 0.2s;
@@ -407,7 +411,7 @@ button { cursor: pointer; font-family: var(--ff-body); border: none; background:
   transition: all 0.2s;
   cursor: pointer;
 }
-.filter-btn:hover { border-color: var(--oak); color: var(--oak); }
+.filter-btn:hover { border-color: var(--oak-texte); color: var(--oak-texte); }
 .filter-btn.active {
   background: var(--anthracite);
   border-color: var(--anthracite);
@@ -496,7 +500,7 @@ button { cursor: pointer; font-family: var(--ff-body); border: none; background:
 }
 .product-uw {
   font-size: 0.7rem;
-  color: var(--oak);
+  color: var(--oak-texte);
   background: var(--oak-pale);
   border: 1px solid var(--oak-light);
   padding: 0.2rem 0.5rem;
@@ -510,6 +514,10 @@ button { cursor: pointer; font-family: var(--ff-body); border: none; background:
   padding: 7rem 0;
   background: var(--anthracite);
 }
+/* Section sombre : le doré clair y garde un contraste suffisant,
+   contrairement aux sections claires où il faut --oak-texte. */
+.realisations .section-tag,
+.realisations .section-title em { color: var(--oak); }
 .realisations .section-title { color: var(--white); }
 .realisations .section-desc { color: rgba(247,244,238,0.55); }
 
@@ -582,7 +590,7 @@ button { cursor: pointer; font-family: var(--ff-body); border: none; background:
   border-radius: var(--radius-lg);
   padding: 2rem;
 }
-.avis-stars { color: var(--oak); font-size: 1rem; margin-bottom: 1rem; letter-spacing: 0.1em; }
+.avis-stars { color: var(--oak-texte); font-size: 1rem; margin-bottom: 1rem; letter-spacing: 0.1em; }
 .avis-text {
   font-size: 0.9rem;
   line-height: 1.75;
@@ -601,7 +609,7 @@ button { cursor: pointer; font-family: var(--ff-body); border: none; background:
   display: flex; align-items: center; justify-content: center;
   font-size: 0.8rem;
   font-weight: 500;
-  color: var(--oak);
+  color: var(--oak-texte);
   flex-shrink: 0;
 }
 .avis-name { font-weight: 500; font-size: 0.875rem; }
@@ -628,7 +636,7 @@ button { cursor: pointer; font-family: var(--ff-body); border: none; background:
   line-height: 1.15;
   margin-bottom: 1.5rem;
 }
-.contact-info h2 em { font-style: italic; color: var(--oak); }
+.contact-info h2 em { font-style: italic; color: var(--oak-texte); }
 .contact-info p {
   font-size: 0.9rem;
   color: var(--text-muted);
@@ -726,7 +734,7 @@ button { cursor: pointer; font-family: var(--ff-body); border: none; background:
   border: none;
   cursor: pointer;
 }
-.form-submit:hover { background: var(--oak); }
+.form-submit:hover { background: var(--oak); color: var(--anthracite); }
 
 /* ===== FOOTER ===== */
 footer {
@@ -799,9 +807,10 @@ footer {
   display: flex; align-items: center; justify-content: center;
   padding: 1.5rem;
   opacity: 0; pointer-events: none;
-  transition: opacity 0.3s;
+  visibility: hidden;
+  transition: opacity 0.3s, visibility 0.3s;
 }
-.modal-overlay.active { opacity: 1; pointer-events: all; }
+.modal-overlay.active { opacity: 1; pointer-events: all; visibility: visible; }
 
 .modal {
   background: var(--white);

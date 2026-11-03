@@ -108,6 +108,7 @@ function initialiserCatalogue() {
 
     if (champ) {
         let minuteur = null;
+        const suggestionnaire = initialiserSuggestions(champ, statut);
 
         champ.addEventListener('input', () => {
             clearTimeout(minuteur);
@@ -116,6 +117,7 @@ function initialiserCatalogue() {
             if (recherche.length < 2) {
                 etatCatalogue.idsRecherches = null;
                 if (statut) statut.textContent = '';
+                suggestionnaire.fermer();
                 appliquerFiltres();
                 return;
             }
@@ -133,19 +135,25 @@ function initialiserCatalogue() {
                             ? donnees.total + ' résultat' + (donnees.total > 1 ? 's' : '')
                             : '';
                     }
+                    suggestionnaire.afficher(donnees.success ? donnees.suggestions : []);
                     appliquerFiltres();
                 } catch (erreur) {
                     console.error('[Recherche] Erreur :', erreur);
                     if (statut) statut.textContent = '';
+                    suggestionnaire.fermer();
                 }
-            }, 300);
+            }, 250);
         });
+
+        // Fermer la liste dès que le champ perd le focus (clic ailleurs)
+        champ.addEventListener('blur', () => window.setTimeout(suggestionnaire.fermer, 120));
 
         if (reinitialiser) {
             reinitialiser.addEventListener('click', () => {
                 champ.value = '';
                 etatCatalogue.idsRecherches = null;
                 if (statut) statut.textContent = '';
+                suggestionnaire.fermer();
                 appliquerFiltres();
                 champ.focus();
             });
@@ -189,6 +197,135 @@ function appliquerFiltres() {
 
     const messageVide = document.getElementById('catalogueVide');
     if (messageVide) messageVide.hidden = visibles !== 0;
+}
+
+/**
+ * Autocomplétion du champ de recherche (motif ARIA combobox + listbox).
+ *
+ * Les suggestions viennent de la même requête Ajax que le filtrage :
+ * ControleurProduit::rechercher renvoie « ids » (grille) et « suggestions »
+ * (liste déroulante). Le clavier est entièrement supporté : flèches, Entrée,
+ * Échap.
+ *
+ * @param {HTMLInputElement} champ
+ * @param {HTMLElement|null} statut
+ * @returns {{afficher: Function, fermer: Function}}
+ */
+function initialiserSuggestions(champ, statut) {
+    const liste = document.getElementById('suggestionsProduit');
+    const inactif = { afficher: () => {}, fermer: () => {} };
+    if (!liste) return inactif;
+
+    let suggestions = [];
+    let actif = -1;
+
+    const fermer = () => {
+        liste.hidden = true;
+        liste.innerHTML = '';
+        suggestions = [];
+        actif = -1;
+        champ.setAttribute('aria-expanded', 'false');
+        champ.removeAttribute('aria-activedescendant');
+    };
+
+    const surligner = (index) => {
+        const options = liste.querySelectorAll('[role="option"]');
+        options.forEach((option, i) => option.setAttribute('aria-selected', String(i === index)));
+        actif = index;
+        if (options[index]) {
+            champ.setAttribute('aria-activedescendant', options[index].id);
+            options[index].scrollIntoView({ block: 'nearest' });
+        } else {
+            champ.removeAttribute('aria-activedescendant');
+        }
+    };
+
+    const choisir = (index) => {
+        const suggestion = suggestions[index];
+        if (!suggestion) return;
+
+        champ.value = suggestion.nom;
+        etatCatalogue.idsRecherches = [Number(suggestion.id)];
+        if (statut) statut.textContent = '1 résultat';
+        appliquerFiltres();
+        fermer();
+
+        const carte = document.querySelector('.product-card[data-product-id="' + suggestion.id + '"]');
+        if (carte) carte.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    };
+
+    const afficher = (donnees) => {
+        suggestions = Array.isArray(donnees) ? donnees : [];
+        actif = -1;
+        liste.innerHTML = '';
+
+        if (suggestions.length === 0) {
+            fermer();
+            return;
+        }
+
+        suggestions.forEach((suggestion, index) => {
+            const option = document.createElement('li');
+            option.className = 'suggestion-item';
+            option.id = 'suggestion-' + suggestion.id;
+            option.setAttribute('role', 'option');
+            option.setAttribute('aria-selected', 'false');
+
+            const nom = document.createElement('span');
+            nom.className = 'suggestion-nom';
+            nom.textContent = suggestion.nom;
+
+            const details = document.createElement('span');
+            details.className = 'suggestion-details';
+            details.textContent = [suggestion.details, suggestion.prix].filter(Boolean).join(' · ');
+
+            option.append(nom, details);
+            option.addEventListener('mousedown', (evenement) => {
+                evenement.preventDefault();
+                choisir(index);
+            });
+
+            liste.appendChild(option);
+        });
+
+        liste.hidden = false;
+        champ.setAttribute('aria-expanded', 'true');
+    };
+
+    champ.addEventListener('keydown', (evenement) => {
+        if (liste.hidden) {
+            if (evenement.key === 'ArrowDown' && suggestions.length > 0) {
+                evenement.preventDefault();
+                afficher(suggestions);
+                surligner(0);
+            }
+            return;
+        }
+
+        switch (evenement.key) {
+            case 'ArrowDown':
+                evenement.preventDefault();
+                surligner((actif + 1) % suggestions.length);
+                break;
+            case 'ArrowUp':
+                evenement.preventDefault();
+                surligner(actif <= 0 ? suggestions.length - 1 : actif - 1);
+                break;
+            case 'Enter':
+                if (actif >= 0) {
+                    evenement.preventDefault();
+                    choisir(actif);
+                }
+                break;
+            case 'Escape':
+                fermer();
+                break;
+            default:
+                break;
+        }
+    });
+
+    return { afficher, fermer };
 }
 
 /* =========================================================
