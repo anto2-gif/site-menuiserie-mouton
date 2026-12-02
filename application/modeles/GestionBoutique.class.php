@@ -171,8 +171,11 @@ class GestionBoutique extends ModelePDO
     public static function getProduitById(int $idProduit): ?array
     {
         return self::recupererUn(
-            'SELECT p.*, fn_prix_numerique(p.prix) AS prix_num
+            'SELECT p.*,
+                    c.libelle AS categorie_libelle,
+                    fn_prix_numerique(p.prix) AS prix_num
                FROM produits p
+          LEFT JOIN categorie c ON c.id = p.categorie_id
               WHERE p.id = :idProduit',
             ['idProduit' => $idProduit],
             PDO::FETCH_ASSOC
@@ -290,7 +293,13 @@ class GestionBoutique extends ModelePDO
     public static function getReferentielsProduit(): array
     {
         return [
-            'types'     => ['fenetre' => 'Fenêtre', 'porte' => 'Porte', 'baie' => 'Baie vitrée', 'volet' => 'Volet'],
+            'types'     => [
+                'fenetre'    => 'Fenêtre',
+                'porte'      => 'Porte',
+                'baie'       => 'Baie vitrée',
+                'volet'      => 'Volet',
+                'accessoire' => 'Accessoire',
+            ],
             'materiaux' => ['bois' => 'Bois', 'pvc' => 'PVC', 'alu' => 'Aluminium', 'mixte' => 'Mixte bois-alu'],
         ];
     }
@@ -371,9 +380,24 @@ class GestionBoutique extends ModelePDO
      *
      * @return array<int, object>
      */
-    public static function getLesDevis(): array
+    public static function getLesDevis(?string $statut = null): array
     {
-        return self::recupererTout('SELECT * FROM devis ORDER BY created_at DESC, id DESC');
+        if ($statut === null || $statut === '') {
+            return self::recupererTout('SELECT * FROM devis ORDER BY created_at DESC, id DESC');
+        }
+
+        return self::recupererTout(
+            'SELECT * FROM devis WHERE status = :statut ORDER BY created_at DESC, id DESC',
+            ['statut' => $statut]
+        );
+    }
+
+    /**
+     * Une demande de devis par son identifiant.
+     */
+    public static function getDevisParId(int $id): ?object
+    {
+        return self::recupererUn('SELECT * FROM devis WHERE id = :id', ['id' => $id]);
     }
 
     /**
@@ -389,11 +413,12 @@ class GestionBoutique extends ModelePDO
         string $projet,
         string $materiau,
         string $description,
-        string $panierJson
+        string $panierJson,
+        string $photosJson = '[]'
     ): ?int {
         $stmt = self::executer(
-            'INSERT INTO devis (prenom, nom, email, phone, projet, materiau, description, panier_json)
-             VALUES (:prenom, :nom, :email, :phone, :projet, :materiau, :description, :panier_json)',
+            'INSERT INTO devis (prenom, nom, email, phone, projet, materiau, description, panier_json, photos, token)
+             VALUES (:prenom, :nom, :email, :phone, :projet, :materiau, :description, :panier_json, :photos, :token)',
             [
                 'prenom'      => $prenom,
                 'nom'         => $nom,
@@ -403,9 +428,23 @@ class GestionBoutique extends ModelePDO
                 'materiau'    => $materiau,
                 'description' => $description,
                 'panier_json' => $panierJson,
+                'photos'      => $photosJson,
+                // Jeton de téléchargement du PDF : 32 caractères aléatoires
+                'token'       => bin2hex(random_bytes(16)),
             ]
         );
         return $stmt === null ? null : (int) self::$pdoCnxBase->lastInsertId();
+    }
+
+    /**
+     * Nombre de demandes de devis encore au statut « nouveau ».
+     *
+     * Sert de pastille dans le menu du back-office : l'artisan voit tout de
+     * suite qu'une demande attend une réponse.
+     */
+    public static function getNbDevisNouveaux(): int
+    {
+        return (int) self::recupererValeur("SELECT COUNT(*) FROM devis WHERE status = 'nouveau'");
     }
 
     /**
@@ -447,6 +486,121 @@ class GestionBoutique extends ModelePDO
             'nbRealisations' => (int) ($stats->nbRealisations ?? 0),
             'nbDevis'        => (int) ($stats->nbDevis ?? 0),
         ];
+    }
+
+    /**
+     * Compteurs des demandes de devis, calculés en SQL.
+     *
+     * Un seul GROUP BY pour la répartition, une seule requête pour le mois
+     * en cours et le précédent : le tableau de bord reste rapide même avec
+     * plusieurs milliers de demandes.
+     *
+     * @return array<string, mixed>
+     */
+    public static function getCompteursDevis(): array
+    {
+        $parStatut = ['nouveau' => 0, 'contacte' => 0, 'visite' => 0, 'accepte' => 0, 'refuse' => 0];
+
+        foreach (self::recupererTout('SELECT status, COUNT(*) AS nb FROM devis GROUP BY status') as $ligne) {
+            $cle = (string) ($ligne->status ?? '');
+            if (array_key_exists($cle, $parStatut)) {
+                $parStatut[$cle] = (int) $ligne->nb;
+            }
+        }
+
+        $mois = self::recupererUn(
+            "SELECT
+                COALESCE(SUM(created_at >= DATE_FORMAT(CURDATE(), '%Y-%m-01')), 0) AS ceMois,
+                COALESCE(SUM(created_at >= DATE_FORMAT(CURDATE() - INTERVAL 1 MONTH, '%Y-%m-01')
+                         AND created_at < DATE_FORMAT(CURDATE(), '%Y-%m-01')), 0) AS moisPrecedent
+               FROM devis"
+        );
+
+        $total    = array_sum($parStatut);
+        $aTraiter = $parStatut['nouveau'];
+
+        return [
+            'parStatut'       => $parStatut,
+            'total'           => $total,
+            'aTraiter'        => $aTraiter,
+            'enCours'         => $parStatut['contacte'] + $parStatut['visite'],
+            'acceptes'        => $parStatut['accepte'],
+            'refuses'         => $parStatut['refuse'],
+            'ceMois'          => (int) ($mois->ceMois ?? 0),
+            'moisPrecedent'   => (int) ($mois->moisPrecedent ?? 0),
+            'tauxTraitement'  => $total > 0 ? (int) round((($total - $aTraiter) / $total) * 100) : 0,
+            'tauxAcceptation' => $total > 0 ? (int) round(($parStatut['accepte'] / $total) * 100) : 0,
+        ];
+    }
+
+    /**
+     * Nombre de demandes par mois sur les N derniers mois (SQL + complétion).
+     *
+     * @return array<int, array{mois:string, libelle:string, nb:int}>
+     */
+    public static function getEvolutionMensuelle(int $nbMois = 6): array
+    {
+        $nbMois = max(1, min(12, $nbMois));
+        $debut  = (new DateTimeImmutable('first day of -' . ($nbMois - 1) . ' month'))->format('Y-m-d');
+
+        $resultats = self::recupererTout(
+            "SELECT DATE_FORMAT(created_at, '%Y-%m') AS mois, COUNT(*) AS nb
+               FROM devis
+              WHERE created_at >= :debut
+              GROUP BY mois
+              ORDER BY mois",
+            ['debut' => $debut]
+        );
+
+        $parMois = [];
+        foreach ($resultats as $ligne) {
+            $parMois[(string) $ligne->mois] = (int) $ligne->nb;
+        }
+
+        $moisFr  = [1 => 'janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
+        $serie   = [];
+        $curseur = new DateTimeImmutable($debut);
+
+        for ($i = 0; $i < $nbMois; $i++) {
+            $cle     = $curseur->format('Y-m');
+            $serie[] = [
+                'mois'    => $cle,
+                'libelle' => $moisFr[(int) $curseur->format('n')],
+                'nb'      => $parMois[$cle] ?? 0,
+            ];
+            $curseur = $curseur->modify('+1 month');
+        }
+
+        return $serie;
+    }
+
+    /**
+     * Menuiseries les plus demandées, d'après le panier joint aux demandes.
+     *
+     * Le panier est stocké en JSON : le décodage se fait en PHP plutôt qu'en
+     * JSON_TABLE pour rester compatible avec MariaDB (hébergement mutualisé).
+     *
+     * @return array<string, int> nom du produit => quantité demandée
+     */
+    public static function getProduitsLesPlusDemandes(int $limite = 5): array
+    {
+        $compteur = [];
+
+        foreach (self::recupererTout('SELECT panier_json FROM devis') as $ligne) {
+            $items = json_decode((string) ($ligne->panier_json ?? '[]'), true);
+
+            foreach (is_array($items) ? $items : [] as $item) {
+                $nom = trim((string) ($item['name'] ?? ''));
+                if ($nom === '') {
+                    continue;
+                }
+                $compteur[$nom] = ($compteur[$nom] ?? 0) + max(1, (int) ($item['qty'] ?? 1));
+            }
+        }
+
+        arsort($compteur);
+
+        return array_slice($compteur, 0, max(1, $limite), true);
     }
 
     #endregion

@@ -92,7 +92,7 @@
                   <img class="vignette"
                        src="<?php echo Chemins::IMAGES_REALISATIONS . htmlspecialchars((string) $realisation->image); ?>"
                        alt="" width="48" height="36" loading="lazy"
-                       onerror="this.hidden = true;">
+                       >
                 <?php else: ?>
                   <span class="vignette vignette-vide" aria-hidden="true">🖼️</span>
                 <?php endif; ?>
@@ -110,13 +110,61 @@
               <td><?php echo htmlspecialchars((string) ($realisation->materiau ?: '—')); ?></td>
               <td>
                 <div class="td-actions">
+                  <button type="button" class="btn btn-secondary btn-sm"
+                          data-bascule="edit-real-<?php echo (int) $realisation->id; ?>">✏️ Modifier</button>
+
                   <form method="post" action="index.php?controleur=Admin&amp;action=supprimerRealisation"
-                        onsubmit="return confirm('Supprimer cette réalisation ?');">
+                        data-confirmer="Supprimer cette réalisation ?">
                     <?php echo Controleur::champCsrf(); ?>
                     <input type="hidden" name="idRealisation" value="<?php echo (int) $realisation->id; ?>">
                     <button type="submit" class="btn btn-danger btn-sm">🗑️ Supprimer</button>
                   </form>
                 </div>
+              </td>
+            </tr>
+
+            <tr id="edit-real-<?php echo (int) $realisation->id; ?>" class="inline-edit-row" style="display:none;">
+              <td colspan="6">
+                <form class="inline-edit-form" method="post" action="index.php?controleur=Admin&amp;action=modifierRealisation">
+                  <?php echo Controleur::champCsrf(); ?>
+                  <input type="hidden" name="idRealisation" value="<?php echo (int) $realisation->id; ?>">
+
+                  <div class="form-group">
+                    <label class="form-label">Titre</label>
+                    <input class="form-control" type="text" name="titre"
+                           value="<?php echo htmlspecialchars((string) $realisation->titre); ?>" required maxlength="200">
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label">Lieu</label>
+                    <input class="form-control" type="text" name="lieu"
+                           value="<?php echo htmlspecialchars((string) ($realisation->lieu ?? '')); ?>" maxlength="100">
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label">Année</label>
+                    <input class="form-control" type="text" name="annee"
+                           value="<?php echo htmlspecialchars((string) ($realisation->annee ?? '')); ?>" maxlength="10">
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label">Matériau</label>
+                    <input class="form-control" type="text" name="materiau"
+                           value="<?php echo htmlspecialchars((string) ($realisation->materiau ?? '')); ?>" maxlength="100">
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label">Image (nom de fichier)</label>
+                    <input class="form-control" type="text" name="image"
+                           value="<?php echo htmlspecialchars((string) ($realisation->image ?? '')); ?>" maxlength="200">
+                  </div>
+                  <div class="form-group inline-edit-form-full">
+                    <label class="form-label">Description</label>
+                    <textarea class="form-control" name="description"><?php echo htmlspecialchars((string) ($realisation->description ?? '')); ?></textarea>
+                  </div>
+
+                  <div class="form-actions inline-edit-form-full">
+                    <button type="submit" class="btn btn-success">💾 Enregistrer</button>
+                    <button type="button" class="btn btn-secondary"
+                            data-bascule="edit-real-<?php echo (int) $realisation->id; ?>">Annuler</button>
+                  </div>
+                </form>
               </td>
             </tr>
           <?php endforeach; ?>

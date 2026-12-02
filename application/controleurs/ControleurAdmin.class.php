@@ -118,6 +118,8 @@ class ControleurAdmin extends Controleur
     {
         http_response_code($erreur === '' ? 200 : 401);
         $messageErreur = $erreur;
+        // Messages laisses par exigerAdministrateur() (« Acces reserve… »)
+        $flashes       = self::recupererFlashes();
         require Chemins::VUES_ADMIN . 'v_connexion.inc.php';
         exit;
     }
@@ -134,8 +136,11 @@ class ControleurAdmin extends Controleur
         $this->exigerAdministrateur();
 
         $this->rendre('v_index_admin.inc.php', 'Tableau de bord', 'index', [
-            'stats'    => GestionBoutique::getStatistiques(),
-            'derniers' => array_slice(GestionBoutique::getLesDevis(), 0, 5),
+            'stats'       => GestionBoutique::getStatistiques(),
+            'compteurs'   => GestionBoutique::getCompteursDevis(),
+            'evolution'   => GestionBoutique::getEvolutionMensuelle(6),
+            'topProduits' => GestionBoutique::getProduitsLesPlusDemandes(4),
+            'derniers'    => array_slice(GestionBoutique::getLesDevis(), 0, 5),
         ]);
     }
 
@@ -423,6 +428,36 @@ class ControleurAdmin extends Controleur
     }
 
     /**
+     * Modifie une réalisation existante.
+     */
+    public function modifierRealisation(): void
+    {
+        $this->exigerAdministrateur();
+        $this->exigerPostEtCsrf();
+
+        $id    = (int) $this->parametre('idRealisation', 0);
+        $titre = (string) $this->parametre('titre', '');
+
+        if ($id <= 0 || $titre === '') {
+            $this->messageFlash('error', 'Données incomplètes : modification annulée.');
+            $this->rediriger('index.php?controleur=Admin&action=realisations');
+        }
+
+        $ok = GestionBoutique::modifierRealisation(
+            $id,
+            $titre,
+            (string) $this->parametre('lieu', ''),
+            (string) $this->parametre('annee', ''),
+            (string) $this->parametre('materiau', ''),
+            (string) $this->parametre('description', ''),
+            (string) $this->parametre('image', '')
+        );
+
+        $this->messageFlash($ok ? 'success' : 'error', $ok ? 'Réalisation mise à jour.' : 'Mise à jour impossible.');
+        $this->rediriger('index.php?controleur=Admin&action=realisations');
+    }
+
+    /**
      * Supprime une réalisation.
      */
     public function supprimerRealisation(): void
@@ -448,9 +483,107 @@ class ControleurAdmin extends Controleur
     {
         $this->exigerAdministrateur();
 
+        // Filtre par statut : ?statut=nouveau (les valeurs inconnues sont ignorées)
+        $filtre  = (string) $this->parametre('statut', '');
+        $connus  = ['nouveau', 'contacte', 'visite', 'accepte', 'refuse'];
+        $filtre  = in_array($filtre, $connus, true) ? $filtre : '';
+
         $this->rendre('v_gestion_devis.inc.php', 'Demandes de devis', 'devis', [
-            'devis' => GestionBoutique::getLesDevis(),
+            'devis'     => GestionBoutique::getLesDevis($filtre !== '' ? $filtre : null),
+            'compteurs' => GestionBoutique::getCompteursDevis(),
+            'filtre'    => $filtre,
         ]);
+    }
+
+    /**
+     * Télécharge une demande au format PDF (réservé à l'administration).
+     *
+     * URL : index.php?controleur=Admin&action=pdfDevis&id=7
+     */
+    public function pdfDevis(): void
+    {
+        $this->exigerAdministrateur();
+
+        $demande = GestionBoutique::getDevisParId((int) $this->parametre('id', 0));
+        if ($demande === null) {
+            $this->messageFlash('error', 'Demande introuvable.');
+            $this->rediriger('index.php?controleur=Admin&action=devis');
+        }
+
+        require_once Chemins::LIBS . 'PdfDevis.class.php';
+        (new PdfDevis($demande))->envoyer();
+        exit;
+    }
+
+    /**
+     * Exporte toutes les demandes de devis au format CSV (ouvrable dans Excel).
+     *
+     * URL : index.php?controleur=Admin&action=exporterDevis
+     */
+    public function exporterDevis(): void
+    {
+        $this->exigerAdministrateur();
+
+        $demandes   = GestionBoutique::getLesDevis();
+        $nomFichier = 'demandes_devis_' . date('Ymd_His') . '.csv';
+
+        if (!headers_sent()) {
+            header('Content-Type: text/csv; charset=UTF-8');
+            header('Content-Disposition: attachment; filename="' . $nomFichier . '"');
+            header('Cache-Control: no-store');
+        }
+
+        $sortie = fopen('php://output', 'wb');
+        if ($sortie === false) {
+            $this->rediriger('index.php?controleur=Admin&action=devis');
+        }
+
+        // BOM UTF-8 : sans lui, Excel affiche les accents en caractères bizarres
+        fwrite($sortie, "\xEF\xBB\xBF");
+
+        fputcsv($sortie, [
+            'Date', 'Prénom', 'Nom', 'E-mail', 'Téléphone', 'Projet', 'Matériau',
+            'Description', 'Statut', 'Panier', 'Photos',
+        ], ';');
+
+        $statuts = [
+            'nouveau'  => 'Nouveau',
+            'contacte' => 'Contacté',
+            'visite'   => 'Visite planifiée',
+            'accepte'  => 'Accepté',
+            'refuse'   => 'Refusé',
+        ];
+
+        foreach ($demandes as $demande) {
+            $panier = json_decode((string) ($demande->panier_json ?? '[]'), true);
+            $lignes = [];
+            foreach (is_array($panier) ? $panier : [] as $item) {
+                $lignes[] = ($item['name'] ?? 'Produit') . ' x' . ($item['qty'] ?? 1);
+            }
+
+            $photos = json_decode((string) ($demande->photos ?? '[]'), true);
+            $fichiers = array_map(
+                static fn (string $chemin): string => basename($chemin),
+                is_array($photos) ? $photos : []
+            );
+
+            fputcsv($sortie, [
+                (string) ($demande->created_at ?? ''),
+                (string) ($demande->prenom ?? ''),
+                (string) ($demande->nom ?? ''),
+                (string) ($demande->email ?? ''),
+                (string) ($demande->phone ?? ''),
+                (string) ($demande->projet ?? ''),
+                (string) ($demande->materiau ?? ''),
+                (string) ($demande->description ?? ''),
+                $statuts[(string) ($demande->status ?? 'nouveau')] ?? (string) ($demande->status ?? ''),
+                implode(' | ', $lignes),
+                implode(' | ', $fichiers),
+            ], ';');
+        }
+
+        fclose($sortie);
+        exit;
     }
 
     /**
@@ -510,10 +643,12 @@ class ControleurAdmin extends Controleur
      */
     private function rendre(string $vue, string $titre, string $actionActive, array $donnees = []): never
     {
-        $titreAdmin    = $titre;
+        $titreAdmin      = $titre;
         $actionActiveVue = $actionActive;
-        $utilisateur   = $_SESSION['utilisateur'];
-        $flashes       = self::recupererFlashes();
+        $utilisateur     = $_SESSION['utilisateur'];
+        $flashes         = self::recupererFlashes();
+        // Pastille « nouvelles demandes » affichée dans le menu
+        $nbDevisNouveaux = GestionBoutique::getNbDevisNouveaux();
 
         extract($donnees, EXTR_SKIP);
 

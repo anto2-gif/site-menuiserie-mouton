@@ -1,0 +1,71 @@
+# =========================================================
+#  Menuiserie Mouton — configuration Apache
+# =========================================================
+#  Ce fichier n'est lu que par Apache (hébergement mutualisé).
+#  Le serveur de développement `php -S` l'ignore : c'est normal.
+# =========================================================
+
+# --- Page d'accueil et erreurs ---
+DirectoryIndex index.php
+Options -Indexes
+
+<IfModule mod_headers.c>
+  # Empêche le navigateur de deviner le type d'un fichier
+  Header always set X-Content-Type-Options "nosniff"
+
+  # Interdit l'affichage du site dans une iframe (clickjacking)
+  Header always set X-Frame-Options "DENY"
+
+  # Ne transmet pas l'URL complète aux sites externes
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+
+  # Désactive les API dont le site n'a pas besoin
+  Header always set Permissions-Policy "geolocation=(), microphone=(), camera=(), payment=()"
+
+  # Politique de sécurité du contenu
+  #   - script-src 'self' : aucun script inline n'est autorisé (tout est dans public/js)
+  #   - style-src  : les polices Google et les attributs style="" du gabarit
+  #   - frame-ancestors 'none' : personne ne peut encadrer le site
+  Header always set Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data:; connect-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'self'; object-src 'none'"
+
+  # HSTS : à conserver uniquement quand le certificat HTTPS est actif
+  # Header always set Strict-Transport-Security "max-age=31536000; includeSubDomains"
+</IfModule>
+
+# --- Redirection HTTP vers HTTPS ---
+#  Ignorée en local (localhost / 127.0.0.1) pour ne pas gêner le développement.
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+
+  RewriteCond %{HTTPS} off
+  RewriteCond %{HTTP_HOST} !^localhost [NC]
+  RewriteCond %{HTTP_HOST} !^127\.0\.0\.1 [NC]
+  RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L]
+</IfModule>
+
+# --- Fichiers qui ne doivent jamais être téléchargés ---
+#  Les classes PHP sont incluses par le code : les bloquer en HTTP est sans effet
+#  sur le site et protège la configuration MySQL.
+<FilesMatch "\.(sql|md|log|ini)$">
+  Require all denied
+</FilesMatch>
+
+<FilesMatch "\.class\.php$">
+  Require all denied
+</FilesMatch>
+
+# --- Cache navigateur des ressources statiques ---
+<IfModule mod_expires.c>
+  ExpiresActive On
+  ExpiresByType image/jpeg "access plus 1 month"
+  ExpiresByType image/png  "access plus 1 month"
+  ExpiresByType image/webp "access plus 1 month"
+  ExpiresByType image/svg+xml "access plus 1 month"
+  ExpiresByType text/css   "access plus 1 week"
+  ExpiresByType application/javascript "access plus 1 week"
+</IfModule>
+
+# --- Compression ---
+<IfModule mod_deflate.c>
+  AddOutputFilterByType DEFLATE text/html text/css application/javascript application/json image/svg+xml
+</IfModule>

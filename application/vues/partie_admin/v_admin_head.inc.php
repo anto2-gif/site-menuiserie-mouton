@@ -53,6 +53,9 @@ $liensAdmin = [
       <a href="index.php?controleur=Admin&amp;action=<?php echo $cle; ?>"
          class="admin-mobile-link<?php echo $actionActiveVue === $cle ? ' active' : ''; ?>">
         <?php echo $icone; ?> <?php echo htmlspecialchars($libelle); ?>
+        <?php if ($cle === 'devis' && ($nbDevisNouveaux ?? 0) > 0): ?>
+          <span class="sidebar-badge"><?php echo (int) $nbDevisNouveaux; ?></span>
+        <?php endif; ?>
       </a>
     <?php endforeach; ?>
   </nav>
@@ -68,6 +71,9 @@ $liensAdmin = [
            <?php echo $actionActiveVue === $cle ? 'aria-current="page"' : ''; ?>>
           <span class="sidebar-link-icon" aria-hidden="true"><?php echo $icone; ?></span>
           <?php echo htmlspecialchars($libelle); ?>
+          <?php if ($cle === 'devis' && ($nbDevisNouveaux ?? 0) > 0): ?>
+            <span class="sidebar-badge" title="Demandes au statut « nouveau »"><?php echo (int) $nbDevisNouveaux; ?></span>
+          <?php endif; ?>
         </a>
       <?php endforeach; ?>
 

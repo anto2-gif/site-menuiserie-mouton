@@ -50,6 +50,8 @@ $lesProduits = VariablesGlobales::$lesProduits;
         <button type="button" class="filter-btn" data-filter="fenetre">Fenêtres</button>
         <button type="button" class="filter-btn" data-filter="porte">Portes</button>
         <button type="button" class="filter-btn" data-filter="baie">Baies vitrées</button>
+        <button type="button" class="filter-btn" data-filter="volet">Volets</button>
+        <button type="button" class="filter-btn" data-filter="accessoire">Accessoires</button>
       </div>
     </div>
 

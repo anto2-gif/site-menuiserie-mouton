@@ -27,6 +27,12 @@
     </div>
 
     <div class="login-card-body">
+      <?php foreach (($flashes ?? []) as $flash): ?>
+        <div class="alert alert-<?php echo htmlspecialchars($flash['type']); ?>" role="alert">
+          <?php echo htmlspecialchars($flash['texte']); ?>
+        </div>
+      <?php endforeach; ?>
+
       <?php if (!empty($messageErreur)): ?>
         <div class="alert alert-error" role="alert">
           ❌ <?php echo htmlspecialchars($messageErreur); ?>

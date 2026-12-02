@@ -63,10 +63,10 @@
               <td>
                 <div class="td-actions">
                   <button type="button" class="btn btn-secondary btn-sm"
-                          onclick="toggleEditRow('edit-cat-<?php echo $idLigne; ?>')">✏️ Renommer</button>
+                          data-bascule="edit-cat-<?php echo $idLigne; ?>">✏️ Renommer</button>
 
                   <form method="post" action="index.php?controleur=Admin&amp;action=supprimerCategorie"
-                        onsubmit="return confirm('Supprimer la catégorie « <?php echo htmlspecialchars(addslashes((string) $categorie->libelle)); ?> » ?');">
+                        data-confirmer="Supprimer la catégorie « <?php echo htmlspecialchars(addslashes((string) $categorie->libelle)); ?> » ?">
                     <?php echo Controleur::champCsrf(); ?>
                     <input type="hidden" name="idCateg" value="<?php echo $idLigne; ?>">
                     <button type="submit" class="btn btn-danger btn-sm">🗑️</button>
@@ -88,7 +88,7 @@
                   <div class="form-actions">
                     <button type="submit" class="btn btn-success">💾 Enregistrer</button>
                     <button type="button" class="btn btn-secondary"
-                            onclick="toggleEditRow('edit-cat-<?php echo $idLigne; ?>')">Annuler</button>
+                            data-bascule="edit-cat-<?php echo $idLigne; ?>">Annuler</button>
                   </div>
                 </form>
               </td>

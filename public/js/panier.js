@@ -66,8 +66,8 @@ class Panier {
     /**
      * Vide le panier.
      */
-    async vider() {
-        if (!confirm('Vider entièrement votre panier ?')) {
+    async vider(forcer = false) {
+        if (!forcer && !confirm('Vider entièrement votre panier ?')) {
             return false;
         }
         return this.envoyer('vider', {});

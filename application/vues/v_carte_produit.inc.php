@@ -31,9 +31,15 @@ $descriptionCourte = mb_strimwidth($description, 0, 110, '…');
 
   <div class="product-image">
     <?php if ($image !== ''): ?>
-      <img src="<?php echo Chemins::IMAGES_PRODUITS . htmlspecialchars($image); ?>"
-           alt="<?php echo htmlspecialchars($libelleType . ' ' . $produit['name'] . ' en ' . $libelleMaterial); ?>"
-           width="400" height="300" loading="lazy">
+      <a class="product-image-lien" href="<?php echo Chemins::IMAGES_PRODUITS . htmlspecialchars($image); ?>"
+         data-visionneuse="produits"
+         data-legende="<?php echo htmlspecialchars((string) $produit['name'] . ' — ' . $libelleType . ' ' . $libelleMaterial); ?>"
+         aria-label="Agrandir la photo : <?php echo htmlspecialchars((string) $produit['name']); ?>">
+        <img src="<?php echo Chemins::IMAGES_PRODUITS . htmlspecialchars($image); ?>"
+             alt=""
+             width="400" height="300" loading="lazy">
+        <span class="zoom-indice" aria-hidden="true">⤢</span>
+      </a>
     <?php else: ?>
       <div class="product-image-bg"></div>
     <?php endif; ?>
@@ -45,7 +51,11 @@ $descriptionCourte = mb_strimwidth($description, 0, 110, '…');
 
   <div class="product-body">
     <div class="product-type"><?php echo htmlspecialchars($libelleType); ?></div>
-    <h3 class="product-name"><?php echo htmlspecialchars((string) $produit['name']); ?></h3>
+    <h3 class="product-name">
+      <a href="index.php?controleur=Produit&amp;action=detail&amp;id=<?php echo (int) $produit['id']; ?>">
+        <?php echo htmlspecialchars((string) $produit['name']); ?>
+      </a>
+    </h3>
     <p class="product-desc"><?php echo htmlspecialchars($descriptionCourte); ?></p>
 
     <div class="product-footer">
@@ -59,7 +69,6 @@ $descriptionCourte = mb_strimwidth($description, 0, 110, '…');
         ➕ Panier
       </button>
       <button type="button" class="btn-secondary" data-details-btn
-              onclick="openModal(this.closest('[data-product-id]'))"
               aria-label="Voir le détail de <?php echo htmlspecialchars((string) $produit['name']); ?>">
         👁️ Détails
       </button>

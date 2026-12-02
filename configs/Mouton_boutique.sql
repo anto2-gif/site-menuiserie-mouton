@@ -20,12 +20,14 @@ CREATE TABLE `categorie` (
   `id` int NOT NULL AUTO_INCREMENT,
   `libelle` varchar(50) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   PRIMARY KEY (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=8 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=9 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
+LOCK TABLES `categorie` WRITE;
 /*!40000 ALTER TABLE `categorie` DISABLE KEYS */;
 INSERT INTO `categorie` VALUES (1,'Fenêtres'),(2,'Portes'),(3,'Baies vitrées'),(4,'Volets'),(5,'Accessoires');
 /*!40000 ALTER TABLE `categorie` ENABLE KEYS */;
+UNLOCK TABLES;
 DROP TABLE IF EXISTS `client`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -41,12 +43,14 @@ CREATE TABLE `client` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `uq_client_email` (`email`),
   KEY `idx_client_nom` (`nom`,`prenom`)
-) ENGINE=InnoDB AUTO_INCREMENT=12 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=23 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
+LOCK TABLES `client` WRITE;
 /*!40000 ALTER TABLE `client` DISABLE KEYS */;
-INSERT INTO `client` VALUES (2,'Bernard','Lucas','3 impasse du Moulin','44000','Nantes','0623456789','lucas.bernard@example.fr'),(3,'Dubois','Camille','27 avenue de la Gare','37000','Tours','0634567890','camille.dubois@example.fr'),(4,'Petit','Hugo','5 place du Marché','01000','Bourg-en-Bresse','0645678901','hugo.petit@example.fr'),(5,'Durand','Léa','88 route de Paris','72000','Le Mans','0656789012','lea.durand@example.fr'),(6,'Leroy','Nathan','9 rue des Écoles','35000','Rennes','0667890123','nathan.leroy@example.fr'),(7,'Moreau','Chloé','41 boulevard Foch','49000','Angers','0678901234','chloe.moreau@example.fr'),(8,'Simon','Louis','2 allée des Chênes','86000','Poitiers','0689012345','louis.simon@example.fr'),(9,'Laurent','Manon','17 rue Victor Hugo','17000','La Rochelle','0690123456','manon.laurent@example.fr'),(10,'Garnier','Thomas','60 avenue de Bretagne','44100','Nantes','0611223344','thomas.garnier@example.fr');
+INSERT INTO `client` VALUES (1,'Martin','Sophie','14 rue des Lilas','49000','Angers','0612345678','sophie.martin@example.fr'),(2,'Bernard','Lucas','3 impasse du Moulin','44000','Nantes','0623456789','lucas.bernard@example.fr'),(3,'Dubois','Camille','27 avenue de la Gare','37000','Tours','0634567890','camille.dubois@example.fr'),(4,'Petit','Hugo','5 place du Marché','01000','Bourg-en-Bresse','0645678901','hugo.petit@example.fr'),(5,'Durand','Léa','88 route de Paris','72000','Le Mans','0656789012','lea.durand@example.fr'),(6,'Leroy','Nathan','9 rue des Écoles','35000','Rennes','0667890123','nathan.leroy@example.fr'),(7,'Moreau','Chloé','41 boulevard Foch','49000','Angers','0678901234','chloe.moreau@example.fr'),(8,'Simon','Louis','2 allée des Chênes','86000','Poitiers','0689012345','louis.simon@example.fr'),(9,'Laurent','Manon','17 rue Victor Hugo','17000','La Rochelle','0690123456','manon.laurent@example.fr'),(10,'Garnier','Thomas','60 avenue de Bretagne','44100','Nantes','0611223344','thomas.garnier@example.fr');
 /*!40000 ALTER TABLE `client` ENABLE KEYS */;
+UNLOCK TABLES;
 DROP TABLE IF EXISTS `commande`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -59,11 +63,14 @@ CREATE TABLE `commande` (
   PRIMARY KEY (`id`),
   KEY `idClient` (`idClient`),
   CONSTRAINT `commande_ibfk_1` FOREIGN KEY (`idClient`) REFERENCES `client` (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=18 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=39 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
+LOCK TABLES `commande` WRITE;
 /*!40000 ALTER TABLE `commande` DISABLE KEYS */;
+INSERT INTO `commande` VALUES (1,'2026-10-15 10:30:00',1,1379.60,'validee'),(2,'2026-10-20 14:15:00',2,1200.00,'validee'),(3,'2026-11-02 09:45:00',3,840.00,'validee');
 /*!40000 ALTER TABLE `commande` ENABLE KEYS */;
+UNLOCK TABLES;
 DROP TABLE IF EXISTS `devis`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -77,16 +84,19 @@ CREATE TABLE `devis` (
   `materiau` varchar(50) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `description` text COLLATE utf8mb4_unicode_ci,
   `panier_json` json DEFAULT NULL,
+  `photos` json DEFAULT NULL,
   `status` enum('nouveau','contacte','visite','accepte','refuse') COLLATE utf8mb4_unicode_ci DEFAULT 'nouveau',
   `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=7 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
+LOCK TABLES `devis` WRITE;
 /*!40000 ALTER TABLE `devis` DISABLE KEYS */;
-INSERT INTO `devis` VALUES (1,'Demonstration','Audit','demo@menuiserie-mouton.fr','06 12 34 56 78','fenetre','bois','Demande de devis de demonstration (creee pendant les tests de recette).','[{\"id\": 1, \"qty\": 2, \"name\": \"Fenetre Chene\"}]','visite','2026-11-03 14:22:01','2026-11-03 14:22:37');
+INSERT INTO `devis` VALUES (1,'Demonstration','Audit','demo@menuiserie-mouton.fr','06 12 34 56 78','fenetre','bois','Demande de devis de demonstration (creee pendant les tests de recette).','[{\"id\": 1, \"qty\": 2, \"name\": \"Fenetre Chene\"}]',NULL,'nouveau','2026-11-03 14:22:01','2026-12-02 10:36:00');
 /*!40000 ALTER TABLE `devis` ENABLE KEYS */;
+UNLOCK TABLES;
 DROP TABLE IF EXISTS `fournisseur`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -102,9 +112,11 @@ CREATE TABLE `fournisseur` (
 ) ENGINE=InnoDB AUTO_INCREMENT=4 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
+LOCK TABLES `fournisseur` WRITE;
 /*!40000 ALTER TABLE `fournisseur` DISABLE KEYS */;
 INSERT INTO `fournisseur` VALUES (1,'Menuiserie Duval','12 rue des Artisans','49000','Angers','0241123456','contact@duval-menuiserie.fr'),(2,'AluPro France','8 zone de la Gare','44000','Nantes','0240556677','commercial@alupro.fr'),(3,'Bois & Tradition','31 avenue du Chene','37000','Tours','0247334455','ventes@bois-tradition.fr');
 /*!40000 ALTER TABLE `fournisseur` ENABLE KEYS */;
+UNLOCK TABLES;
 DROP TABLE IF EXISTS `lignedecommande`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -112,17 +124,20 @@ CREATE TABLE `lignedecommande` (
   `idCommande` int NOT NULL,
   `idProduit` int NOT NULL,
   `quantite` int NOT NULL DEFAULT '1',
-  `prixUnitaire` decimal(8,2) NOT NULL DEFAULT '0.00',
+  `prixUnitaire` decimal(10,2) NOT NULL DEFAULT '0.00',
   PRIMARY KEY (`idCommande`,`idProduit`),
   KEY `idProduit` (`idProduit`),
   KEY `idCommande` (`idCommande`),
   CONSTRAINT `lignedecommande_ibfk_1` FOREIGN KEY (`idCommande`) REFERENCES `commande` (`id`),
-  CONSTRAINT `lignedecommande_ibfk_2` FOREIGN KEY (`idProduit`) REFERENCES `produit` (`id`)
+  CONSTRAINT `lignedecommande_ibfk_2` FOREIGN KEY (`idProduit`) REFERENCES `produits` (`id`) ON DELETE RESTRICT
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
+LOCK TABLES `lignedecommande` WRITE;
 /*!40000 ALTER TABLE `lignedecommande` DISABLE KEYS */;
+INSERT INTO `lignedecommande` VALUES (1,1,2,650.00),(1,11,4,19.90),(2,4,1,1200.00),(3,9,2,420.00);
 /*!40000 ALTER TABLE `lignedecommande` ENABLE KEYS */;
+UNLOCK TABLES;
 /*!50003 SET @saved_cs_client      = @@character_set_client */ ;
 /*!50003 SET @saved_cs_results     = @@character_set_results */ ;
 /*!50003 SET @saved_col_connection = @@collation_connection */ ;
@@ -130,12 +145,12 @@ CREATE TABLE `lignedecommande` (
 /*!50003 SET character_set_results = utf8mb4 */ ;
 /*!50003 SET collation_connection  = utf8mb4_0900_ai_ci */ ;
 /*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
-/*!50003 SET sql_mode              = 'NO_AUTO_VALUE_ON_ZERO' */ ;
+/*!50003 SET sql_mode              = '' */ ;
 DELIMITER ;;
 /*!50003 CREATE*/ /*!50017 DEFINER=`root`@`localhost`*/ /*!50003 TRIGGER `trg_lignedecommande_before_insert` BEFORE INSERT ON `lignedecommande` FOR EACH ROW BEGIN
     DECLARE v_stock INT;
 
-    SELECT stock INTO v_stock FROM produit WHERE id = NEW.idProduit;
+    SELECT stock INTO v_stock FROM produits WHERE id = NEW.idProduit;
 
     IF v_stock IS NULL THEN
         SIGNAL SQLSTATE '45000'
@@ -159,10 +174,10 @@ DELIMITER ;
 /*!50003 SET character_set_results = utf8mb4 */ ;
 /*!50003 SET collation_connection  = utf8mb4_0900_ai_ci */ ;
 /*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
-/*!50003 SET sql_mode              = 'NO_AUTO_VALUE_ON_ZERO' */ ;
+/*!50003 SET sql_mode              = '' */ ;
 DELIMITER ;;
 /*!50003 CREATE*/ /*!50017 DEFINER=`root`@`localhost`*/ /*!50003 TRIGGER `trg_lignedecommande_after_insert` AFTER INSERT ON `lignedecommande` FOR EACH ROW BEGIN
-    UPDATE produit
+    UPDATE produits
        SET stock = stock - NEW.quantite
      WHERE id = NEW.idProduit;
 
@@ -182,10 +197,10 @@ DELIMITER ;
 /*!50003 SET character_set_results = utf8mb4 */ ;
 /*!50003 SET collation_connection  = utf8mb4_0900_ai_ci */ ;
 /*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
-/*!50003 SET sql_mode              = 'NO_AUTO_VALUE_ON_ZERO' */ ;
+/*!50003 SET sql_mode              = '' */ ;
 DELIMITER ;;
 /*!50003 CREATE*/ /*!50017 DEFINER=`root`@`localhost`*/ /*!50003 TRIGGER `trg_lignedecommande_after_delete` AFTER DELETE ON `lignedecommande` FOR EACH ROW BEGIN
-    UPDATE produit
+    UPDATE produits
        SET stock = stock + OLD.quantite
      WHERE id = OLD.idProduit;
 
@@ -198,73 +213,80 @@ DELIMITER ;
 /*!50003 SET character_set_client  = @saved_cs_client */ ;
 /*!50003 SET character_set_results = @saved_cs_results */ ;
 /*!50003 SET collation_connection  = @saved_col_connection */ ;
-DROP TABLE IF EXISTS `produit`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!50503 SET character_set_client = utf8mb4 */;
-CREATE TABLE `produit` (
-  `id` int NOT NULL AUTO_INCREMENT,
-  `nom` varchar(100) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `description` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `prix` decimal(8,2) NOT NULL DEFAULT '0.00',
-  `stock` int NOT NULL DEFAULT '0',
-  `image` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `idCategorie` int DEFAULT NULL,
-  `idFournisseur` int DEFAULT NULL,
-  PRIMARY KEY (`id`),
-  KEY `idCategorie` (`idCategorie`),
-  KEY `idFournisseur` (`idFournisseur`),
-  CONSTRAINT `produit_ibfk_1` FOREIGN KEY (`idCategorie`) REFERENCES `categorie` (`id`),
-  CONSTRAINT `produit_ibfk_2` FOREIGN KEY (`idFournisseur`) REFERENCES `fournisseur` (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=18 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
-
-/*!40000 ALTER TABLE `produit` DISABLE KEYS */;
-INSERT INTO `produit` VALUES (1,'Fenêtre PVC 2 vantaux','Fenêtre PVC blanc, double vitrage 4/16/4',289.90,25,'fenetre-pvc-2v.jpg',1,1),(2,'Fenêtre aluminium 1 vantail','Aluminium thermolaqué, vitrage argon',349.00,12,'fenetre-alu-1v.jpg',1,2),(3,'Fenêtre bois chêne','Chêne massif, finition naturelle',455.50,6,'fenetre-bois.jpg',1,3),(4,'Porte d\'entrée alu','Porte alu avec serrure 5 points',890.00,8,'porte-entree-alu.jpg',2,2),(5,'Porte intérieure bois','Porte isoplane, 83 cm, chêne clair',129.00,30,'porte-interieure.jpg',2,3),(6,'Porte de garage sectionnelle','Motorisation incluse, 4 m x 2,5 m',1290.00,4,'porte-garage.jpg',2,1),(7,'Baie vitrée 3 rails','Baie coulissante 3 rails, 3 m',1650.00,3,'baie-3-rails.jpg',3,2),(8,'Baie vitrée 2 vantaux','Baie coulissante 2 vantaux, 2,4 m',980.00,5,'baie-2-vantaux.jpg',3,1),(9,'Volet roulant électrique','Volet roulant avec télécommande',420.00,15,'volet-roulant.jpg',4,1),(10,'Volet battant bois','Paire de volets battants, chêne',260.00,10,'volet-battant.jpg',4,3),(11,'Poignée aluminium','Poignée de fenêtre alu, coloris argent',19.90,80,'poignee-alu.jpg',5,2),(12,'Moustiquaire fixe','Cadre alu avec toile fibre de verre',59.00,40,'moustiquaire.jpg',5,2);
-/*!40000 ALTER TABLE `produit` ENABLE KEYS */;
 DROP TABLE IF EXISTS `produits`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `produits` (
   `id` int NOT NULL AUTO_INCREMENT,
   `name` varchar(150) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `type` varchar(50) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `material` varchar(50) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `type` varchar(50) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'autre',
+  `material` varchar(50) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'autre',
   `material_label` varchar(50) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `type_label` varchar(50) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `description` text COLLATE utf8mb4_unicode_ci,
   `prix` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `prix_unitaire` decimal(10,2) NOT NULL DEFAULT '0.00',
+  `stock` int NOT NULL DEFAULT '0',
   `uw` varchar(50) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `dimensions` varchar(150) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `couleurs` varchar(200) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `image` varchar(200) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `active` tinyint(1) DEFAULT '1',
+  `image` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `active` tinyint(1) NOT NULL DEFAULT '1',
   `categorie_id` int DEFAULT NULL,
+  `fournisseur_id` int DEFAULT NULL,
   `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
-  PRIMARY KEY (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=10 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+  `updated_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `produits_ibfk_1` (`categorie_id`),
+  KEY `produits_ibfk_2` (`fournisseur_id`),
+  CONSTRAINT `produits_ibfk_1` FOREIGN KEY (`categorie_id`) REFERENCES `categorie` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `produits_ibfk_2` FOREIGN KEY (`fournisseur_id`) REFERENCES `fournisseur` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB AUTO_INCREMENT=20 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
+LOCK TABLES `produits` WRITE;
 /*!40000 ALTER TABLE `produits` DISABLE KEYS */;
-INSERT INTO `produits` VALUES (1,'Fenêtre Chêne Naturel','fenetre','bois','Bois','Fenêtre','Fenêtre à 2 vantaux en chêne massif, double vitrage 4/16/4, profil 68mm. Quincaillerie dorée incluse.','à partir de 650 €','Uw 1.1 W/m²K','Sur mesure — largeur jusqu\'à 1,4 m','Chêne naturel, teinte ou laqué','FenetreChene.webp',1,1,'2026-09-03 07:09:12'),(2,'Fenêtre PVC Premium','fenetre','pvc','PVC','Fenêtre','Fenêtre PVC blanc RAL 9016, triple vitrage 4/16/4/16/4, profil 5 chambres 74mm. Performance thermique exceptionnelle.','à partir de 420 €','Uw 0.8 W/m²K','Sur mesure — largeur jusqu\'à 2 m','Blanc, gris anthracite, bois foil','fenetrePVCBlanc.jpg',1,1,'2026-09-03 07:09:12'),(3,'Baie Coulissante Alu','baie','alu','Aluminium','Baie vitrée','Grande baie coulissante en aluminium thermolaqué, double vitrage feuilleté, rail inox bas. Design ultra-fin, largeur jusqu\'à 6 m.','à partir de 1 800 €','Uw 1.3 W/m²K','Jusqu\'à 6 m de large','RAL au choix — anthracite, bronze, blanc','baieAluNoir.jpg',1,3,'2026-09-03 07:09:12'),(4,'Porte Entrée Chêne Massif','porte','bois','Bois','Porte d\'entrée','Porte d\'entrée en chêne massif 68mm, serrure multipoints 5 points, vitrage dépoli intégrable. Isolation certifiée Acotherm.','à partir de 1 200 €','Uw 1.0 W/m²K','Sur mesure — standard 900×2100 ou sur cote','Teinte naturelle, vitrification ou peinture laquée','porteChene.webp',1,2,'2026-09-03 07:09:12'),(5,'Porte Entrée PVC Sécurité','porte','pvc','PVC','Porte d\'entrée','Porte d\'entrée PVC mousse polyuréthane expansée, serrure 3 points renforcée, panneaux décoratifs interchangeables. Entretien zéro.','à partir de 780 €','Uw 0.9 W/m²K','Standard 900×2000 ou sur mesure','Blanc, anthracite, bois foil noyer ou chêne','portePVCGrise.jpg',1,2,'2026-09-03 07:09:12'),(6,'Fenêtre Alu Architecte','fenetre','alu','Aluminium','Fenêtre','Fenêtre alu profil à rupture de pont thermique, simple ou double ouvrant. Finesse de profil 65mm pour un rendu très moderne.','à partir de 580 €','Uw 1.2 W/m²K','Sur mesure — hauteur jusqu\'à 2,4 m','RAL standard ou spécial — finition mate ou satinée','fenetreAluBlanc.jpg',1,1,'2026-09-03 07:09:12');
+INSERT INTO `produits` VALUES (1,'Fenêtre Chêne Naturel','fenetre','bois','Bois','Fenêtre','Fenêtre à 2 vantaux en chêne massif, double vitrage 4/16/4, profil 68mm. Quincaillerie dorée incluse.','à partir de 650 €',650.00,18,'Uw 1.1 W/m²K','Sur mesure — largeur jusqu\'à 1,4 m','Chêne naturel, teinte ou laqué','FenetreChene.webp',1,1,3,'2026-09-03 07:09:12','2026-12-01 13:33:10'),(2,'Fenêtre PVC Premium','fenetre','pvc','PVC','Fenêtre','Fenêtre PVC blanc RAL 9016, triple vitrage 4/16/4/16/4, profil 5 chambres 74mm. Isolation thermique exceptionnelle.','à partir de 420 €',420.00,25,'Uw 0.8 W/m²K','Sur mesure — largeur jusqu\'à 2 m','Blanc, gris anthracite, bois foil','fenetrePVCBlanc.jpg',1,1,1,'2026-09-03 07:09:12','2026-12-01 13:33:10'),(3,'Baie Coulissante Alu','baie','alu','Aluminium','Baie vitrée','Grande baie coulissante en aluminium thermolaqué, double vitrage feuilleté, rail inox bas. Design ultra-fin.','à partir de 1 800 €',1800.00,5,'Uw 1.3 W/m²K','Jusqu\'à 6 m de large','RAL au choix — anthracite, bronze, blanc','baieAluNoir.jpg',1,3,2,'2026-09-03 07:09:12','2026-12-01 13:33:10'),(4,'Porte Entrée Chêne Massif','porte','bois','Bois','Porte d\'entrée','Porte d\'entrée en chêne massif 68mm, serrure multipoints 5 points, vitrage dépoli intégrable.','à partir de 1 200 €',1200.00,8,'Uw 1.0 W/m²K','Standard 900x2100 mm ou sur mesure','Teinte naturelle, vitrification ou laquée','porteChene.webp',1,2,3,'2026-09-03 07:09:12','2026-12-01 13:33:10'),(5,'Porte Entrée PVC Sécurité','porte','pvc','PVC','Porte d\'entrée','Porte d\'entrée PVC mousse polyuréthane expansée, serrure 3 points renforcée. Entretien zéro.','à partir de 780 €',780.00,14,'Uw 0.9 W/m²K','Standard 900x2000 mm ou sur mesure','Blanc, anthracite, bois foil noyer ou chêne','portePVCGrise.jpg',1,2,1,'2026-09-03 07:09:12','2026-12-01 13:33:10'),(6,'Fenêtre Alu Architecte','fenetre','alu','Aluminium','Fenêtre','Fenêtre alu profil à rupture de pont thermique, simple ou double ouvrant. Finesse de profil 65mm.','à partir de 580 €',580.00,12,'Uw 1.2 W/m²K','Sur mesure — hauteur jusqu\'à 2,4 m','RAL standard ou spécial — mate ou satinée','fenetreAluBlanc.jpg',1,1,2,'2026-09-03 07:09:12','2026-12-01 13:33:10'),(7,'Porte de garage sectionnelle','porte','alu','Aluminium','Porte','Porte de garage isolée motorisation incluse, 4 m x 2,5 m, panneau 40mm.','à partir de 1 290 €',1290.00,4,'Ud 1.4 W/m²K','4000 x 2500 mm','Blanc, gris anthracite RAL 7016','porteGarage.jpeg',1,2,1,'2026-12-01 13:25:54','2026-12-02 10:34:54'),(8,'Baie vitrée 2 vantaux','baie','alu','Aluminium','Baie vitrée','Baie coulissante aluminium 2 vantaux, vitrage retardateur d\'effraction.','à partir de 980 €',980.00,6,'Uw 1.3 W/m²K','2400 x 2150 mm','Noir sablé, gris anthracite, blanc','baieAlu02.jpeg',1,3,2,'2026-12-01 13:25:54','2026-12-02 10:34:54'),(9,'Volet roulant électrique','volet','alu','Aluminium','Volet','Volet roulant lames aluminium isolées avec télécommande radio somfy.','à partir de 420 €',420.00,15,'ΔR 0.22 m²K/W','Sur mesure jusqu\'à 3 m','Blanc, gris aluminium, anthracite','voletRoulantAlu.jpeg',1,4,1,'2026-12-01 13:25:54','2026-12-02 10:34:54'),(10,'Volet battant bois','volet','bois','Bois','Volet','Paire de volets battants en chêne de France, pentures festonnées noires.','à partir de 260 €',260.00,10,'ΔR 0.18 m²K/W','Sur mesure','Chêne brut, lasuré ou peint','voletBois01.jpeg',1,4,3,'2026-12-01 13:25:54','2026-12-02 10:34:54'),(11,'Poignée aluminium','accessoire','alu','Aluminium','Accessoire','Poignée de fenêtre aluminium anodisé, carré 7mm, visserie inox fournie.','19,90 €',19.90,80,NULL,'Standard carré 7 mm','Argent, noir mat, laiton','poigneeAlu.jpeg',1,5,2,'2026-12-01 13:25:54','2026-12-02 10:34:54'),(12,'Moustiquaire fixe','accessoire','alu','Aluminium','Accessoire','Cadre aluminium extrudé avec toile fibre de verre imputrescible.','59,00 €',59.00,40,NULL,'Recoupable jusqu\'à 1200 x 1500 mm','Blanc, gris anthracite','moustiquaireAlu.png',1,5,2,'2026-12-01 13:25:54','2026-12-02 10:34:54');
 /*!40000 ALTER TABLE `produits` ENABLE KEYS */;
+UNLOCK TABLES;
 /*!50003 SET @saved_cs_client      = @@character_set_client */ ;
 /*!50003 SET @saved_cs_results     = @@character_set_results */ ;
 /*!50003 SET @saved_col_connection = @@collation_connection */ ;
-/*!50003 SET character_set_client  = cp850 */ ;
-/*!50003 SET character_set_results = cp850 */ ;
-/*!50003 SET collation_connection  = cp850_general_ci */ ;
+/*!50003 SET character_set_client  = utf8mb4 */ ;
+/*!50003 SET character_set_results = utf8mb4 */ ;
+/*!50003 SET collation_connection  = utf8mb4_0900_ai_ci */ ;
 /*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
 /*!50003 SET sql_mode              = '' */ ;
 DELIMITER ;;
 /*!50003 CREATE*/ /*!50017 DEFINER=`root`@`localhost`*/ /*!50003 TRIGGER `trg_produits_before_insert` BEFORE INSERT ON `produits` FOR EACH ROW BEGIN
     IF NEW.material_label IS NULL OR NEW.material_label = '' THEN
-        SET NEW.material_label = CONCAT(UPPER(LEFT(NEW.material, 1)), SUBSTRING(NEW.material, 2));
+        SET NEW.material_label = CASE LOWER(NEW.material)
+            WHEN 'alu'  THEN 'Aluminium'
+            WHEN 'pvc'  THEN 'PVC'
+            WHEN 'bois' THEN 'Bois'
+            ELSE CONCAT(UPPER(LEFT(NEW.material, 1)), SUBSTRING(NEW.material, 2))
+        END;
     END IF;
+
     IF NEW.type_label IS NULL OR NEW.type_label = '' THEN
-        SET NEW.type_label = CONCAT(UPPER(LEFT(NEW.type, 1)), SUBSTRING(NEW.type, 2));
+        SET NEW.type_label = CASE LOWER(NEW.type)
+            WHEN 'fenetre'    THEN 'Fenêtre'
+            WHEN 'porte'      THEN 'Porte'
+            WHEN 'baie'       THEN 'Baie vitrée'
+            WHEN 'volet'      THEN 'Volet'
+            WHEN 'accessoire' THEN 'Accessoire'
+            ELSE CONCAT(UPPER(LEFT(NEW.type, 1)), SUBSTRING(NEW.type, 2))
+        END;
     END IF;
+
     IF NEW.active IS NULL THEN
         SET NEW.active = 1;
+    END IF;
+
+    IF NEW.prix_unitaire > 0 AND (NEW.prix IS NULL OR NEW.prix = '') THEN
+        SET NEW.prix = CONCAT(REPLACE(REPLACE(FORMAT(NEW.prix_unitaire, 2), ',', ' '), '.', ','), ' €');
+    ELSEIF (NEW.prix_unitaire IS NULL OR NEW.prix_unitaire = 0) AND NEW.prix IS NOT NULL AND NEW.prix <> '' THEN
+        SET NEW.prix_unitaire = fn_prix_numerique(NEW.prix);
     END IF;
 END */;;
 DELIMITER ;
@@ -275,18 +297,37 @@ DELIMITER ;
 /*!50003 SET @saved_cs_client      = @@character_set_client */ ;
 /*!50003 SET @saved_cs_results     = @@character_set_results */ ;
 /*!50003 SET @saved_col_connection = @@collation_connection */ ;
-/*!50003 SET character_set_client  = cp850 */ ;
-/*!50003 SET character_set_results = cp850 */ ;
-/*!50003 SET collation_connection  = cp850_general_ci */ ;
+/*!50003 SET character_set_client  = utf8mb4 */ ;
+/*!50003 SET character_set_results = utf8mb4 */ ;
+/*!50003 SET collation_connection  = utf8mb4_0900_ai_ci */ ;
 /*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
 /*!50003 SET sql_mode              = '' */ ;
 DELIMITER ;;
 /*!50003 CREATE*/ /*!50017 DEFINER=`root`@`localhost`*/ /*!50003 TRIGGER `trg_produits_before_update` BEFORE UPDATE ON `produits` FOR EACH ROW BEGIN
-    IF NEW.material <> OLD.material OR NEW.material_label IS NULL OR NEW.material_label = '' THEN
-        SET NEW.material_label = CONCAT(UPPER(LEFT(NEW.material, 1)), SUBSTRING(NEW.material, 2));
+    IF NOT (NEW.material <=> OLD.material) OR NEW.material_label IS NULL OR NEW.material_label = '' THEN
+        SET NEW.material_label = CASE LOWER(NEW.material)
+            WHEN 'alu'  THEN 'Aluminium'
+            WHEN 'pvc'  THEN 'PVC'
+            WHEN 'bois' THEN 'Bois'
+            ELSE CONCAT(UPPER(LEFT(NEW.material, 1)), SUBSTRING(NEW.material, 2))
+        END;
     END IF;
-    IF NEW.type <> OLD.type OR NEW.type_label IS NULL OR NEW.type_label = '' THEN
-        SET NEW.type_label = CONCAT(UPPER(LEFT(NEW.type, 1)), SUBSTRING(NEW.type, 2));
+
+    IF NOT (NEW.type <=> OLD.type) OR NEW.type_label IS NULL OR NEW.type_label = '' THEN
+        SET NEW.type_label = CASE LOWER(NEW.type)
+            WHEN 'fenetre'    THEN 'Fenêtre'
+            WHEN 'porte'      THEN 'Porte'
+            WHEN 'baie'       THEN 'Baie vitrée'
+            WHEN 'volet'      THEN 'Volet'
+            WHEN 'accessoire' THEN 'Accessoire'
+            ELSE CONCAT(UPPER(LEFT(NEW.type, 1)), SUBSTRING(NEW.type, 2))
+        END;
+    END IF;
+
+    IF NOT (NEW.prix_unitaire <=> OLD.prix_unitaire) AND (NEW.prix IS NULL OR NEW.prix = '' OR (NEW.prix <=> OLD.prix)) THEN
+        SET NEW.prix = CONCAT(REPLACE(REPLACE(FORMAT(NEW.prix_unitaire, 2), ',', ' '), '.', ','), ' €');
+    ELSEIF NOT (NEW.prix <=> OLD.prix) AND (NEW.prix_unitaire <=> OLD.prix_unitaire) THEN
+        SET NEW.prix_unitaire = fn_prix_numerique(NEW.prix);
     END IF;
 END */;;
 DELIMITER ;
@@ -310,9 +351,11 @@ CREATE TABLE `realisations` (
 ) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
+LOCK TABLES `realisations` WRITE;
 /*!40000 ALTER TABLE `realisations` DISABLE KEYS */;
 INSERT INTO `realisations` VALUES (1,'Rénovation complète maison normande','Rouen','2024','Bois','Douze fenêtres en chêne massif remplacées en une semaine, avec conservation des moulures d\'origine et double vitrage 4/16/4.','RenoFenetre.webp','2026-11-03 14:35:54'),(2,'Baie vitrée sur mesure','Caen','2024','Aluminium','Baie coulissante aluminium de 4,20 m de large, rail encastré dans la dalle existante et vitrage feuilleté de sécurité.','BaieVitreAluGris01.jpg','2026-11-03 14:35:54');
 /*!40000 ALTER TABLE `realisations` ENABLE KEYS */;
+UNLOCK TABLES;
 DROP TABLE IF EXISTS `users`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -327,43 +370,52 @@ CREATE TABLE `users` (
   `jeton_remember` varchar(64) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `identifiant` (`identifiant`)
-) ENGINE=InnoDB AUTO_INCREMENT=4 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=33 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
+LOCK TABLES `users` WRITE;
 /*!40000 ALTER TABLE `users` DISABLE KEYS */;
-INSERT INTO `users` VALUES (1,'grandChef','$2y$10$sidiii9jJfp7oUkOovrpwue243m1zsl3hJu1d98CAbgSgxb4ZU3mu','Grand Chef','admin','2026-11-03 13:43:43','2026-11-03 14:38:37','00fcc05455cc69f5d81e5751258f46d6856b830e6d96272581493e1c63803330'),(2,'petitChef','$2y$10$KEb7SZMifQWULHCzjd.kyO/jOJ6llOKXcfNGKxCPoh2JEa1t4DCoy','Petit Chef','user','2026-11-03 13:43:43','2026-11-03 14:18:36',NULL),(3,'commercial','$2y$10$KNuDWGkoRNlrKTt2A7Uyn.YAM19jCYMwf4/kxRKzqiJe4V8zmXxiS','Service commercial','user','2026-11-03 13:43:43','2026-11-03 14:18:36',NULL);
+INSERT INTO `users` VALUES (1,'MoutonChef','$2y$10$.75zwCHdUCrr3vAapLFUeeqcrk/yvl4bRtTGSiM/Lg.jgSkNrEJY2','Mouton','admin','2026-12-02 10:00:40','2026-12-02 10:55:42',NULL),(2,'MoutonVendeur1','PBKDF2$100000$9d5758c37d643d1ecf299a7f353d0da2$0459056c168771ebec5dbd20de246a77aaa678e59a92fcaa76f063415aaaebf9','Vendeur','user','2026-12-02 10:02:08','2026-12-02 10:12:33',NULL);
 /*!40000 ALTER TABLE `users` ENABLE KEYS */;
+UNLOCK TABLES;
 /*!50003 DROP FUNCTION IF EXISTS `fn_prix_numerique` */;
 /*!50003 SET @saved_cs_client      = @@character_set_client */ ;
 /*!50003 SET @saved_cs_results     = @@character_set_results */ ;
 /*!50003 SET @saved_col_connection = @@collation_connection */ ;
-/*!50003 SET character_set_client  = cp850 */ ;
-/*!50003 SET character_set_results = cp850 */ ;
-/*!50003 SET collation_connection  = cp850_general_ci */ ;
+/*!50003 SET character_set_client  = utf8mb4 */ ;
+/*!50003 SET character_set_results = utf8mb4 */ ;
+/*!50003 SET collation_connection  = utf8mb4_0900_ai_ci */ ;
 /*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
 /*!50003 SET sql_mode              = '' */ ;
 DELIMITER ;;
 CREATE DEFINER=`root`@`localhost` FUNCTION `fn_prix_numerique`(p_texte VARCHAR(100)) RETURNS decimal(10,2)
-    READS SQL DATA
     DETERMINISTIC
 BEGIN
-    DECLARE v_num VARCHAR(20) DEFAULT '';
+    DECLARE v_num VARCHAR(30) DEFAULT '';
     DECLARE v_i   INT DEFAULT 1;
     DECLARE v_car CHAR(1);
+    DECLARE v_dec TINYINT DEFAULT 0;
 
     IF p_texte IS NULL THEN
-        RETURN 0;
+        RETURN 0.00;
     END IF;
 
     WHILE v_i <= CHAR_LENGTH(p_texte) DO
         SET v_car = SUBSTRING(p_texte, v_i, 1);
         IF v_car BETWEEN '0' AND '9' THEN
             SET v_num = CONCAT(v_num, v_car);
+        ELSEIF (v_car = ',' OR v_car = '.') AND v_dec = 0 AND v_num <> '' THEN
+            SET v_num = CONCAT(v_num, '.');
+            SET v_dec = 1;
         END IF;
         SET v_i = v_i + 1;
     END WHILE;
 
-    RETURN IF(v_num = '', 0, CAST(v_num AS DECIMAL(10,2)));
+    IF v_num = '' OR v_num = '.' THEN
+        RETURN 0.00;
+    END IF;
+
+    RETURN CAST(v_num AS DECIMAL(10,2));
 END ;;
 DELIMITER ;
 /*!50003 SET sql_mode              = @saved_sql_mode */ ;
@@ -378,7 +430,7 @@ DELIMITER ;
 /*!50003 SET character_set_results = utf8mb4 */ ;
 /*!50003 SET collation_connection  = utf8mb4_0900_ai_ci */ ;
 /*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
-/*!50003 SET sql_mode              = 'NO_AUTO_VALUE_ON_ZERO' */ ;
+/*!50003 SET sql_mode              = '' */ ;
 DELIMITER ;;
 CREATE DEFINER=`root`@`localhost` FUNCTION `fn_total_commande`(p_idCommande INT) RETURNS decimal(10,2)
     READS SQL DATA
@@ -405,7 +457,7 @@ DELIMITER ;
 /*!50003 SET character_set_results = utf8mb4 */ ;
 /*!50003 SET collation_connection  = utf8mb4_0900_ai_ci */ ;
 /*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
-/*!50003 SET sql_mode              = 'NO_AUTO_VALUE_ON_ZERO' */ ;
+/*!50003 SET sql_mode              = '' */ ;
 DELIMITER ;;
 CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_ajouter_client`(
     IN  p_nom        VARCHAR(50),
@@ -435,19 +487,27 @@ DELIMITER ;
 /*!50003 SET character_set_results = utf8mb4 */ ;
 /*!50003 SET collation_connection  = utf8mb4_0900_ai_ci */ ;
 /*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
-/*!50003 SET sql_mode              = 'NO_AUTO_VALUE_ON_ZERO' */ ;
+/*!50003 SET sql_mode              = '' */ ;
 DELIMITER ;;
 CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_ajouter_ligne_commande`(
     IN p_idCommande INT,
     IN p_idProduit  INT,
     IN p_quantite   INT)
 BEGIN
-    DECLARE v_prix DECIMAL(8,2);
+    DECLARE v_prix       DECIMAL(10,2);
+    DECLARE v_prix_texte VARCHAR(100);
 
-    SELECT prix INTO v_prix FROM produit WHERE id = p_idProduit;
+    SELECT prix_unitaire, prix
+      INTO v_prix, v_prix_texte
+      FROM produits
+     WHERE id = p_idProduit;
+
+    IF v_prix IS NULL OR v_prix <= 0 THEN
+        SET v_prix = fn_prix_numerique(v_prix_texte);
+    END IF;
 
     INSERT INTO lignedecommande (idCommande, idProduit, quantite, prixUnitaire)
-    VALUES (p_idCommande, p_idProduit, p_quantite, IFNULL(v_prix, 0));
+    VALUES (p_idCommande, p_idProduit, p_quantite, IFNULL(v_prix, 0.00));
 END ;;
 DELIMITER ;
 /*!50003 SET sql_mode              = @saved_sql_mode */ ;
@@ -462,7 +522,7 @@ DELIMITER ;
 /*!50003 SET character_set_results = utf8mb4 */ ;
 /*!50003 SET collation_connection  = utf8mb4_0900_ai_ci */ ;
 /*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
-/*!50003 SET sql_mode              = 'NO_AUTO_VALUE_ON_ZERO' */ ;
+/*!50003 SET sql_mode              = '' */ ;
 DELIMITER ;;
 CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_creer_commande`(
     IN  p_idClient   INT,
@@ -486,7 +546,7 @@ DELIMITER ;
 /*!50003 SET character_set_results = utf8mb4 */ ;
 /*!50003 SET collation_connection  = utf8mb4_0900_ai_ci */ ;
 /*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
-/*!50003 SET sql_mode              = 'NO_AUTO_VALUE_ON_ZERO' */ ;
+/*!50003 SET sql_mode              = '' */ ;
 DELIMITER ;;
 CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_rechercher_clients`(
     IN p_motCle VARCHAR(100),
@@ -512,47 +572,46 @@ DELIMITER ;
 /*!50003 SET @saved_cs_client      = @@character_set_client */ ;
 /*!50003 SET @saved_cs_results     = @@character_set_results */ ;
 /*!50003 SET @saved_col_connection = @@collation_connection */ ;
-/*!50003 SET character_set_client  = cp850 */ ;
-/*!50003 SET character_set_results = cp850 */ ;
-/*!50003 SET collation_connection  = cp850_general_ci */ ;
+/*!50003 SET character_set_client  = utf8mb4 */ ;
+/*!50003 SET character_set_results = utf8mb4 */ ;
+/*!50003 SET collation_connection  = utf8mb4_0900_ai_ci */ ;
 /*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
 /*!50003 SET sql_mode              = '' */ ;
 DELIMITER ;;
-CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_rechercher_produits`(IN p_motCle VARCHAR(100), IN p_material VARCHAR(50))
+CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_rechercher_produits`(
+    IN p_motCle      VARCHAR(100),
+    IN p_idCategorie INT)
 BEGIN
-    
-    
-    DECLARE v_motCle   VARCHAR(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-    DECLARE v_material VARCHAR(50)  CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-
-    SET v_motCle   = p_motCle;
-    SET v_material = p_material;
-
     SELECT p.id,
            p.name,
            p.type,
+           p.type_label,
            p.material,
            p.material_label,
-           p.type_label,
            p.description,
            p.prix,
+           p.prix_unitaire,
+           p.stock,
            p.uw,
            p.dimensions,
            p.couleurs,
            p.image,
+           p.active,
            p.categorie_id,
-           c.libelle AS categorie_libelle,
-           fn_prix_numerique(p.prix) AS prix_num
-      FROM produits p
- LEFT JOIN categorie c ON c.id = p.categorie_id
-     WHERE p.active = 1
-       AND (v_motCle IS NULL OR v_motCle = ''
-            OR p.name LIKE CONCAT('%', v_motCle, '%')
-            OR p.description LIKE CONCAT('%', v_motCle, '%')
-            OR p.material_label LIKE CONCAT('%', v_motCle, '%')
-            OR p.type_label LIKE CONCAT('%', v_motCle, '%'))
-       AND (v_material IS NULL OR v_material = '' OR p.material = v_material)
-  ORDER BY p.name;
+           c.libelle  AS libelleCategorie,
+           p.fournisseur_id,
+           f.nom      AS nomFournisseur
+    FROM produits p
+    LEFT JOIN categorie   c ON c.id = p.categorie_id
+    LEFT JOIN fournisseur f ON f.id = p.fournisseur_id
+    WHERE (p_motCle IS NULL OR p_motCle = ''
+           OR p.name           LIKE CONCAT('%', p_motCle, '%')
+           OR p.description    LIKE CONCAT('%', p_motCle, '%')
+           OR p.material_label LIKE CONCAT('%', p_motCle, '%')
+           OR p.type_label     LIKE CONCAT('%', p_motCle, '%')
+           OR p.uw             LIKE CONCAT('%', p_motCle, '%'))
+      AND (p_idCategorie IS NULL OR p_idCategorie = 0 OR p.categorie_id = p_idCategorie)
+    ORDER BY p.name;
 END ;;
 DELIMITER ;
 /*!50003 SET sql_mode              = @saved_sql_mode */ ;
@@ -567,16 +626,16 @@ DELIMITER ;
 /*!50003 SET character_set_results = utf8mb4 */ ;
 /*!50003 SET collation_connection  = utf8mb4_0900_ai_ci */ ;
 /*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
-/*!50003 SET sql_mode              = 'NO_AUTO_VALUE_ON_ZERO' */ ;
+/*!50003 SET sql_mode              = '' */ ;
 DELIMITER ;;
 CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_stats_boutique`(
-    OUT p_nbClients    INT,
-    OUT p_nbProduits   INT,
-    OUT p_nbCommandes  INT,
+    OUT p_nbClients      INT,
+    OUT p_nbProduits     INT,
+    OUT p_nbCommandes    INT,
     OUT p_chiffreAffaire DECIMAL(12,2))
 BEGIN
-    SELECT COUNT(*) INTO p_nbClients  FROM client;
-    SELECT COUNT(*) INTO p_nbProduits FROM produit;
+    SELECT COUNT(*) INTO p_nbClients   FROM client;
+    SELECT COUNT(*) INTO p_nbProduits  FROM produits;
     SELECT COUNT(*) INTO p_nbCommandes FROM commande;
     SELECT IFNULL(SUM(total), 0) INTO p_chiffreAffaire FROM commande;
 END ;;

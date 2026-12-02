@@ -683,3 +683,170 @@ textarea.form-control { min-height: 90px; resize: vertical; }
   .btn-topbar { padding: 6px 10px; font-size: 0.75rem; }
   .page-header-left h1 { font-size: 1.5rem; }
 }
+/* ========================================
+   TABLEAU DE BORD — indicateurs de devis
+======================================== */
+
+.stat-card { text-decoration: none; color: inherit; }
+.stat-card-note {
+  margin-top: 6px;
+  font-size: 0.72rem;
+  color: var(--text-muted);
+}
+
+/* ── Graphique en barres (6 mois) ── */
+.chart-barres {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  height: 190px;
+  padding: 0 4px;
+}
+
+.chart-colonne {
+  flex: 1;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 6px;
+}
+
+.chart-valeur {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--anthracite);
+}
+
+.chart-barre {
+  width: 100%;
+  max-width: 64px;
+  min-height: 3px;
+  border-radius: 6px 6px 2px 2px;
+  background: linear-gradient(180deg, var(--oak), var(--oak-dark));
+  transition: height 0.4s ease;
+}
+
+.chart-libelle {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  letter-spacing: 0.04em;
+}
+
+.chart-colonne:hover .chart-barre { background: linear-gradient(180deg, #d8bb84, var(--oak)); }
+
+/* ── Deux panneaux côte à côte ── */
+.split-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+.split-2 .admin-panel { margin-bottom: 0; }
+
+/* ── Classement des menuiseries demandées ── */
+.liste-classement {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.liste-classement-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: var(--radius);
+  background: var(--bg);
+}
+.liste-classement-rang {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--oak-light);
+  color: var(--anthracite);
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+.liste-classement-nom { flex: 1; font-size: 0.85rem; }
+.liste-classement-valeur {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+/* ── Liste de chiffres ── */
+.liste-chiffres {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+.liste-chiffres strong { color: var(--anthracite); font-size: 1rem; }
+
+/* ========================================
+   DEVIS — filtres par statut et PDF
+======================================== */
+
+.filtres-statut {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0 20px 16px;
+}
+
+.filtre-statut {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border: 1px solid var(--border);
+  border-radius: 100px;
+  background: var(--white);
+  color: var(--text-muted);
+  font-size: 0.78rem;
+  text-decoration: none;
+  transition: border-color 0.2s, color 0.2s, background 0.2s;
+}
+.filtre-statut:hover { border-color: var(--oak); color: var(--anthracite); }
+.filtre-statut.active {
+  background: var(--anthracite);
+  border-color: var(--anthracite);
+  color: var(--white);
+}
+
+.filtre-statut-nb {
+  padding: 1px 7px;
+  border-radius: 100px;
+  background: var(--bg);
+  color: var(--anthracite);
+  font-size: 0.7rem;
+  font-weight: 600;
+}
+.filtre-statut.active .filtre-statut-nb { background: rgba(255, 255, 255, 0.2); color: var(--white); }
+
+/* Couleur du sélecteur de statut */
+.form-statut select.statut-nouveau  { border-color: var(--oak); background: var(--oak-pale); }
+.form-statut select.statut-accepte  { border-color: var(--success); background: var(--success-bg); }
+.form-statut select.statut-refuse   { border-color: var(--danger); background: var(--danger-bg); }
+
+/* Pastilles de statut dans les tableaux */
+.badge-nouveau  { background: var(--oak-pale); color: var(--oak-dark); }
+.badge-contacte { background: #e8f1fb; color: #20618f; }
+.badge-visite   { background: #f0ecfb; color: #5b46a8; }
+.badge-accepte  { background: var(--success-bg); color: var(--success); }
+.badge-refuse   { background: var(--danger-bg); color: var(--danger); }
+
+@media (max-width: 900px) {
+  .split-2 { grid-template-columns: 1fr; }
+  .chart-barres { height: 150px; gap: 6px; }
+}

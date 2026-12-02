@@ -8,6 +8,7 @@
  *  4. Modale produit et modale quantité
  *  5. Formulaire de devis (validation + envoi Ajax)
  *  6. Résumé du panier dans le formulaire
+ *  7. Visionneuse : photos produits et réalisations en grand
  */
 
 'use strict';
@@ -28,6 +29,7 @@ document.addEventListener('DOMContentLoaded', () => {
     initialiserModales();
     initialiserFormulaireDevis();
     initialiserResumePanier();
+    initialiserVisionneuse();
 });
 
 /* =========================================================
@@ -372,6 +374,25 @@ function initialiserModales() {
             if (carte) ouvrirModalQuantite(carte);
         });
     });
+
+    // Bouton « Détails » des cartes produit
+    document.querySelectorAll('[data-details-btn]').forEach((bouton) => {
+        bouton.addEventListener('click', () => openModal(bouton.closest('[data-product-id]')));
+    });
+
+    // Modale quantité : boutons +/-, saisie et confirmation
+    document.querySelectorAll('[data-qty-pas]').forEach((bouton) => {
+        bouton.addEventListener('click', () => updateQtyDisplay(Number(bouton.dataset.qtyPas)));
+    });
+
+    const champQuantite = document.getElementById('qtyInput');
+    if (champQuantite) champQuantite.addEventListener('input', () => updateQtyDisplay());
+
+    const boutonConfirmer = document.getElementById('qtyConfirmBtn');
+    if (boutonConfirmer) boutonConfirmer.addEventListener('click', confirmAddToCart);
+
+    const boutonPanierDetails = document.getElementById('modalAddToCart');
+    if (boutonPanierDetails) boutonPanierDetails.addEventListener('click', openQtyModalFromDetails);
 }
 
 /**
@@ -516,6 +537,9 @@ function initialiserFormulaireDevis() {
     const formulaire = document.getElementById('devisForm');
     if (!formulaire) return;
 
+    initialiserZonePhotos();
+    horodaterFormulaire();
+
     const messages = {
         prenom: 'Le prénom est requis (2 caractères minimum).',
         nom: 'Le nom est requis (2 caractères minimum).',
@@ -570,14 +594,15 @@ function initialiserFormulaireDevis() {
                 bouton.textContent = '✓ Demande envoyée !';
                 bouton.style.background = '#2E7D4F';
                 formulaire.reset();
+                afficherPhotosChoisies();
+                horodaterFormulaire();
 
                 const resume = document.getElementById('panierSummary');
                 if (resume) resume.innerHTML = '<em>Demande envoyée — panier remis à zéro.</em>';
 
-                if (window.panier) {
-                    window.panier.items = [];
-                    window.panier.afficher();
-                }
+                // Le panier de session est vidé côté serveur : sinon il
+                // réapparaîtrait au prochain chargement de page.
+                if (window.panier) await window.panier.vider(true);
             } else {
                 bouton.textContent = '❌ ' + (resultat.message || 'Erreur lors de l\'envoi');
                 bouton.style.background = '#C0392B';
@@ -594,6 +619,16 @@ function initialiserFormulaireDevis() {
             }, 4000);
         }
     });
+}
+
+/**
+ * Renseigne l'horodatage du formulaire (contrôle anti-spam côté serveur).
+ */
+function horodaterFormulaire() {
+    const champ = document.getElementById('horodatage');
+    if (champ) {
+        champ.value = String(Date.now());
+    }
 }
 
 /**
@@ -642,6 +677,94 @@ function validerChamp(champ, messages) {
 }
 
 /* =========================================================
+   5 bis. ZONE DE DÉPÔT DES PHOTOS
+   ========================================================= */
+
+/** Nombre maximal de photos (identique à ControleurDevis::NB_MAX_PHOTOS) */
+const PHOTOS_MAX = 5;
+
+/** Taille maximale d'une photo (identique à ControleurDevis::TAILLE_MAX_PHOTO) */
+const PHOTO_TAILLE_MAX = 10 * 1024 * 1024;
+
+/**
+ * Rend la zone « Photos » réellement utilisable : clic, clavier et glisser-déposer.
+ */
+function initialiserZonePhotos() {
+    const zone = document.querySelector('.upload-area');
+    const champ = document.getElementById('photoInput');
+    if (!zone || !champ) return;
+
+    zone.addEventListener('click', (evenement) => {
+        // Évite la boucle : le clic programmé sur le champ remonte jusqu'à la zone
+        if (evenement.target === champ) return;
+        champ.click();
+    });
+
+    zone.addEventListener('keydown', (evenement) => {
+        if (evenement.key === 'Enter' || evenement.key === ' ') {
+            evenement.preventDefault();
+            champ.click();
+        }
+    });
+
+    champ.addEventListener('change', afficherPhotosChoisies);
+
+    ['dragenter', 'dragover'].forEach((type) => {
+        zone.addEventListener(type, (evenement) => {
+            evenement.preventDefault();
+            zone.classList.add('upload-area-active');
+        });
+    });
+
+    zone.addEventListener('dragleave', () => zone.classList.remove('upload-area-active'));
+
+    zone.addEventListener('drop', (evenement) => {
+        evenement.preventDefault();
+        zone.classList.remove('upload-area-active');
+        if (!evenement.dataTransfer || evenement.dataTransfer.files.length === 0) return;
+
+        const transfert = new DataTransfer();
+        Array.from(evenement.dataTransfer.files)
+            .filter((fichier) => fichier.type.startsWith('image/'))
+            .slice(0, PHOTOS_MAX)
+            .forEach((fichier) => transfert.items.add(fichier));
+
+        champ.files = transfert.files;
+        afficherPhotosChoisies();
+    });
+}
+
+/**
+ * Liste les photos retenues et signale celles qui dépassent la limite.
+ */
+function afficherPhotosChoisies() {
+    const champ = document.getElementById('photoInput');
+    const liste = document.getElementById('uploadListe');
+    if (!champ || !liste) return;
+
+    const fichiers = Array.from(champ.files || []);
+    liste.innerHTML = '';
+
+    fichiers.forEach((fichier, index) => {
+        const tropLourde = fichier.size > PHOTO_TAILLE_MAX;
+        const ligne = document.createElement('li');
+        ligne.className = tropLourde ? 'upload-item upload-item-erreur' : 'upload-item';
+        ligne.textContent = (index + 1) + '. ' + fichier.name
+            + ' — ' + Math.round(fichier.size / 1024) + ' Ko'
+            + (tropLourde ? ' (dépasse 10 Mo)' : '')
+            + (index >= PHOTOS_MAX ? ' (seules 5 photos sont envoyées)' : '');
+        liste.appendChild(ligne);
+    });
+
+    const message = document.querySelector('.upload-area p');
+    if (message) {
+        message.textContent = fichiers.length > 0
+            ? fichiers.length + ' photo(s) prête(s) à être envoyée(s)'
+            : 'Glissez vos photos ici ou cliquez pour parcourir';
+    }
+}
+
+/* =========================================================
    6. RÉSUMÉ DU PANIER DANS LE FORMULAIRE
    ========================================================= */
 function initialiserResumePanier() {
@@ -668,6 +791,139 @@ function initialiserResumePanier() {
     };
 
     document.addEventListener('panier:maj', (evenement) => rafraichir(evenement.detail.items));
+}
+
+/* =========================================================
+   7. VISIONNEUSE (photos en grand)
+   ========================================================= */
+
+/**
+ * Agrandit une photo produit ou réalisation dans une visionneuse plein écran.
+ *
+ * Les liens portent déjà l'URL de l'image : sans JavaScript, un clic ouvre
+ * simplement la photo dans le navigateur, rien n'est perdu.
+ *
+ * Navigation : flèches ← →, glisser sur mobile, boutons, Échap pour fermer.
+ * Le groupe (`data-visionneuse` = « produits » ou « realisations ») limite
+ * le défilement aux photos du même bloc.
+ */
+function initialiserVisionneuse() {
+    const liens = Array.from(document.querySelectorAll('[data-visionneuse]'));
+    if (liens.length === 0) return;
+
+    const boite = document.createElement('div');
+    boite.id = 'visionneuse';
+    boite.className = 'visionneuse';
+    boite.setAttribute('role', 'dialog');
+    boite.setAttribute('aria-modal', 'true');
+    boite.setAttribute('aria-label', 'Photo agrandie');
+    boite.innerHTML = [
+        '<button type="button" class="visionneuse-fermer" aria-label="Fermer la photo (Échap)">✕</button>',
+        '<button type="button" class="visionneuse-fleche visionneuse-prec" aria-label="Photo précédente">‹</button>',
+        '<figure class="visionneuse-cadre">',
+        '  <img class="visionneuse-image" alt="">',
+        '  <figcaption class="visionneuse-legende"></figcaption>',
+        '</figure>',
+        '<button type="button" class="visionneuse-fleche visionneuse-suiv" aria-label="Photo suivante">›</button>',
+        '<p class="visionneuse-compteur" aria-live="polite"></p>'
+    ].join('');
+    document.body.appendChild(boite);
+
+    const image = boite.querySelector('.visionneuse-image');
+    const legende = boite.querySelector('.visionneuse-legende');
+    const compteur = boite.querySelector('.visionneuse-compteur');
+    const boutonFermer = boite.querySelector('.visionneuse-fermer');
+    const flechePrec = boite.querySelector('.visionneuse-prec');
+    const flecheSuiv = boite.querySelector('.visionneuse-suiv');
+
+    let lienActif = null;
+    let focusAvant = null;
+
+    /** Photos du même groupe réellement visibles (une carte filtrée est ignorée). */
+    const photosDuGroupe = (groupe) => liens.filter((lien) =>
+        lien.dataset.visionneuse === groupe && lien.getClientRects().length > 0);
+
+    const ouvrir = (lien) => {
+        if (!lien) return;
+        if (!boite.classList.contains('open')) focusAvant = document.activeElement;
+
+        lienActif = lien;
+        const texte = lien.dataset.legende || '';
+
+        image.src = lien.getAttribute('href') || '';
+        image.alt = texte;
+        legende.textContent = texte;
+
+        const liste = photosDuGroupe(lien.dataset.visionneuse);
+        const rang = liste.indexOf(lien);
+
+        compteur.textContent = liste.length > 1 ? (rang + 1) + ' / ' + liste.length : '';
+        boite.classList.toggle('visionneuse-unique', liste.length < 2);
+
+        boite.classList.add('open');
+        document.body.classList.add('visionneuse-ouverte');
+        boutonFermer.focus();
+    };
+
+    const fermer = () => {
+        if (!boite.classList.contains('open')) return;
+        boite.classList.remove('open');
+        document.body.classList.remove('visionneuse-ouverte');
+        image.removeAttribute('src');
+
+        const retour = focusAvant && document.contains(focusAvant) ? focusAvant : lienActif;
+        if (retour) retour.focus({ preventScroll: true });
+
+        focusAvant = null;
+        lienActif = null;
+    };
+
+    const deplacer = (pas) => {
+        if (!lienActif) return;
+        const liste = photosDuGroupe(lienActif.dataset.visionneuse);
+        if (liste.length < 2) return;
+
+        const rang = liste.indexOf(lienActif);
+        ouvrir(liste[(rang + pas + liste.length) % liste.length]);
+    };
+
+    liens.forEach((lien) => {
+        lien.addEventListener('click', (evenement) => {
+            // On laisse le navigateur gérer « ouvrir dans un nouvel onglet »
+            if (evenement.button !== 0 || evenement.metaKey || evenement.ctrlKey
+                || evenement.shiftKey || evenement.altKey) return;
+            evenement.preventDefault();
+            ouvrir(lien);
+        });
+    });
+
+    boutonFermer.addEventListener('click', fermer);
+    flechePrec.addEventListener('click', () => deplacer(-1));
+    flecheSuiv.addEventListener('click', () => deplacer(1));
+    boite.addEventListener('click', (evenement) => {
+        if (evenement.target === boite) fermer();
+    });
+
+    document.addEventListener('keydown', (evenement) => {
+        if (!boite.classList.contains('open')) return;
+
+        if (evenement.key === 'Escape') {
+            evenement.preventDefault();
+            fermer();
+        } else if (evenement.key === 'ArrowLeft') {
+            evenement.preventDefault();
+            deplacer(-1);
+        } else if (evenement.key === 'ArrowRight') {
+            evenement.preventDefault();
+            deplacer(1);
+        } else if (evenement.key === 'Tab') {
+            // Le focus tourne entre les trois boutons, sans sortir de la boîte
+            const boutons = [boutonFermer, flechePrec, flecheSuiv];
+            const rang = boutons.indexOf(document.activeElement);
+            evenement.preventDefault();
+            boutons[(rang + (evenement.shiftKey ? -1 : 1) + boutons.length) % boutons.length].focus();
+        }
+    });
 }
 
 /**

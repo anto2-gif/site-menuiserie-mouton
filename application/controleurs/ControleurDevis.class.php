@@ -20,6 +20,15 @@ class ControleurDevis extends Controleur
     /** Types MIME acceptés pour les photos */
     private const TYPES_PHOTO = ['image/jpeg', 'image/png', 'image/webp'];
 
+    /** Nombre maximal de demandes envoyées par session */
+    private const NB_MAX_PAR_SESSION = 3;
+
+    /** Fenêtre de limitation, en secondes (10 minutes) */
+    private const FENETRE_ANTISPAM = 600;
+
+    /** Délai minimal de remplissage, en millisecondes */
+    private const DELAI_MINIMAL = 3000;
+
     #region Traitement de la demande
 
     /**
@@ -41,6 +50,12 @@ class ControleurDevis extends Controleur
             'description' => (string) $this->parametre('description', ''),
         ];
 
+        // ----- Anti-spam (champ piège, délai de saisie, limitation par session) -----
+        $refus = $this->motifRefusRobot();
+        if ($refus !== null) {
+            $this->json(['success' => false, 'message' => $refus], 400);
+        }
+
         // ----- Validation serveur (la validation JavaScript ne suffit pas) -----
         $erreurs = $this->valider($donnees);
         if ($erreurs !== []) {
@@ -50,9 +65,8 @@ class ControleurDevis extends Controleur
         // ----- Gestion des photos -----
         $photos = $this->enregistrerPhotos();
 
-        // ----- Récupération du panier -----
-        $panier = json_decode((string) $this->parametre('panier', '[]'), true);
-        $panier = is_array($panier) ? $panier : [];
+        // ----- Récupération du panier (relu en base, jamais fait confiance au navigateur) -----
+        $panier = $this->normaliserPanier((string) $this->parametre('panier', '[]'));
 
         // ----- Enregistrement en base -----
         $idDevis = GestionBoutique::ajouterDevis(
@@ -63,7 +77,8 @@ class ControleurDevis extends Controleur
             $donnees['projet'],
             $donnees['materiau'],
             $donnees['description'],
-            json_encode($panier, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)
+            (string) json_encode($panier, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+            (string) json_encode($photos, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)
         );
 
         if ($idDevis === null) {
@@ -72,6 +87,8 @@ class ControleurDevis extends Controleur
                 'message' => 'La demande n\'a pas pu être enregistrée. Merci de réessayer ou de nous appeler.',
             ], 500);
         }
+
+        $this->memoriserEnvoi();
 
         // ----- Envoi des e-mails (facultatif) -----
         $donnees['panier'] = $panier;
@@ -94,6 +111,115 @@ class ControleurDevis extends Controleur
                 ? 'Votre demande a été envoyée. Vous recevrez une réponse sous 24 h.'
                 : 'Votre demande a bien été enregistrée. Nous vous recontactons sous 24 h.',
         ]);
+    }
+
+    #endregion
+
+    #region Anti-spam
+
+    /**
+     * Renvoie le motif de refus si la requête ressemble à un robot, sinon null.
+     *
+     * Trois barrières légères, sans dépendance externe ni CAPTCHA :
+     *   1. un champ caché que seul un robot remplit ;
+     *   2. un délai minimal entre l'affichage du formulaire et son envoi ;
+     *   3. un quota de demandes par session.
+     */
+    private function motifRefusRobot(): ?string
+    {
+        if ((string) $this->parametre('siteweb', '') !== '') {
+            return 'Votre demande n\'a pas pu être traitée.';
+        }
+
+        $horodatage = (int) $this->parametre('horodatage', 0);
+        if ($horodatage > 0 && (microtime(true) * 1000 - $horodatage) < self::DELAI_MINIMAL) {
+            return 'Merci de prendre le temps de vérifier votre demande avant de l\'envoyer.';
+        }
+
+        if (count($this->envoisRecents()) >= self::NB_MAX_PAR_SESSION) {
+            return 'Trop de demandes envoyées coup sur coup. Merci de nous appeler au 02 35 12 34 56.';
+        }
+
+        return null;
+    }
+
+    /**
+     * Horodatages des demandes envoyées récemment depuis cette session.
+     *
+     * @return array<int, float>
+     */
+    private function envoisRecents(): array
+    {
+        $maintenant = microtime(true);
+        $recents    = array_filter(
+            (array) ($_SESSION['devis_envois'] ?? []),
+            static fn (float $date): bool => ($maintenant - $date) < self::FENETRE_ANTISPAM
+        );
+
+        $_SESSION['devis_envois'] = $recents;
+
+        return array_values($recents);
+    }
+
+    /**
+     * Mémorise l'envoi courant pour la limitation par session.
+     */
+    private function memoriserEnvoi(): void
+    {
+        $_SESSION['devis_envois'][] = microtime(true);
+    }
+
+    #endregion
+
+    #region Panier
+
+    /**
+     * Reconstruit le panier à partir des seuls identifiants et quantités.
+     *
+     * Le nom et le prix affichés dans l'e-mail sont relus en base : un visiteur
+     * ne peut donc pas injecter un faux libellé (HTML dans le mail) ni un faux
+     * prix en modifiant le JSON envoyé par le navigateur.
+     *
+     * @return array<int, array{id:int, name:string, prix:string, qty:int}>
+     */
+    private function normaliserPanier(string $panierJson): array
+    {
+        $brut = json_decode($panierJson, true);
+        if (!is_array($brut)) {
+            return [];
+        }
+
+        $lignes = [];
+
+        foreach ($brut as $item) {
+            if (!is_array($item)) {
+                continue;
+            }
+
+            $idProduit = (int) ($item['id'] ?? 0);
+            $quantite  = (int) ($item['qty'] ?? 0);
+
+            if ($idProduit <= 0 || $quantite <= 0) {
+                continue;
+            }
+
+            $produit = GestionBoutique::getProduitById($idProduit);
+            if ($produit === null) {
+                continue;
+            }
+
+            $quantite = min(Panier::QUANTITE_MAX, $quantite);
+            $quantite += $lignes[$idProduit]['qty'] ?? 0;
+
+            $lignes[$idProduit] = [
+                'id'    => $idProduit,
+                'name'  => (string) $produit['name'],
+                'prix'  => (string) $produit['prix'],
+                'qty'   => min(Panier::QUANTITE_MAX, $quantite),
+            ];
+        }
+
+        return array_values($lignes);
     }
 
     #endregion
@@ -190,6 +316,38 @@ class ControleurDevis extends Controleur
         }
 
         return $enregistrees;
+    }
+
+    #endregion
+
+    #region Téléchargement du devis (PDF)
+
+    /**
+     * Télécharge le devis au format PDF.
+     *
+     * URL : index.php?controleur=Devis&action=pdf&id=7&token=...
+     *
+     * Le jeton (32 caractères aléatoires, unique en base) fait office de mot
+     * de passe : sans lui, impossible d'ouvrir le devis d'un autre client.
+     * Un administrateur connecté peut consulter n'importe quelle demande.
+     */
+    public function pdf(): void
+    {
+        $demande = GestionBoutique::getDevisParId((int) $this->parametre('id', 0));
+        $jeton   = (string) $this->parametre('token', '');
+
+        $estAdmin = isset($_SESSION['utilisateur'])
+            && ($_SESSION['utilisateur']['role'] ?? '') === 'admin';
+        $jetonValide = $demande !== null && $jeton !== ''
+            && hash_equals((string) ($demande->token ?? ''), $jeton);
+
+        if ($demande === null || (!$estAdmin && !$jetonValide)) {
+            $this->pageIntrouvable('Ce devis n\'est pas accessible sans son lien personnel.');
+        }
+
+        require_once Chemins::LIBS . 'PdfDevis.class.php';
+        (new PdfDevis($demande))->envoyer();
+        exit;
     }
 
     #endregion

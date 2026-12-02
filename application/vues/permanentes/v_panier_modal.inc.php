@@ -11,10 +11,10 @@
 
       <label class="qty-label" for="qtyInput">Quantité</label>
       <div class="qty-control">
-        <button type="button" class="qty-step" onclick="updateQtyDisplay(-1)" aria-label="Diminuer la quantité">−</button>
+        <button type="button" class="qty-step" data-qty-pas="-1" aria-label="Diminuer la quantité">−</button>
         <input type="number" id="qtyInput" value="1" min="1" max="20" inputmode="numeric"
-               onchange="updateQtyDisplay()" oninput="updateQtyDisplay()">
-        <button type="button" class="qty-step" onclick="updateQtyDisplay(1)" aria-label="Augmenter la quantité">+</button>
+               >
+        <button type="button" class="qty-step" data-qty-pas="1" aria-label="Augmenter la quantité">+</button>
       </div>
 
       <div class="qty-total">
@@ -24,7 +24,7 @@
     </div>
     <div class="modal-footer">
       <button type="button" class="btn-ghost" data-close-modal="qtyModal">Annuler</button>
-      <button type="button" class="btn-primary" id="qtyConfirmBtn" onclick="confirmAddToCart()">Ajouter au panier</button>
+      <button type="button" class="btn-primary" id="qtyConfirmBtn" >Ajouter au panier</button>
     </div>
   </div>
 </div>

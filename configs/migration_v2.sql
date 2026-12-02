@@ -123,3 +123,10 @@ BEGIN
     END IF;
 END$$
 DELIMITER ;
+
+-- 6. Colonne « photos » sur les demandes de devis
+--    Stocke les chemins des fichiers reçus (public/uploads/…) pour les afficher
+--    dans le back-office et les inclure dans l'export CSV.
+ALTER TABLE `devis`
+  ADD COLUMN `photos` JSON DEFAULT NULL AFTER `panier_json`;
+-- (si la colonne existe déjà, l'erreur « Duplicate column name » peut être ignorée)

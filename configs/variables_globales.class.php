@@ -26,6 +26,12 @@ class VariablesGlobales
     /** @var string Préfixe des liens d'ancre ('' sur l'accueil, 'index.php' ailleurs) */
     public static string $prefixeAncre = '';
 
+    /** @var string Section mise en avant dans la navigation ('' = aucune) */
+    public static string $pageActive = '';
+
+    /** @var array<string, mixed>|null Produit affiché sur sa fiche détaillée */
+    public static ?array $leProduit = null;
+
     /** @var string Titre de la page (balise <title>) */
     public static string $titrePage = 'Menuiserie Mouton - Le meilleur choix pour votre maison';
 

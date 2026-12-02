@@ -55,6 +55,14 @@
       </div>
 
       <form class="devis-form reveal reveal-delay-1" id="devisForm" novalidate aria-label="Formulaire de devis">
+
+        <!-- Anti-spam : champ invisible pour un humain, rempli par les robots -->
+        <div class="champ-piege" aria-hidden="true">
+          <label for="siteweb">Votre site web</label>
+          <input type="text" id="siteweb" name="siteweb" tabindex="-1" autocomplete="off" />
+        </div>
+        <!-- Anti-spam : horodatage rempli au chargement de la page -->
+        <input type="hidden" name="horodatage" id="horodatage" value="" />
         <div class="form-row">
           <div class="form-group">
             <label class="form-label" for="prenom">Prénom</label>
@@ -127,7 +135,9 @@
             </svg>
             <p>Glissez vos photos ici ou cliquez pour parcourir</p>
             <span>JPG, PNG · Max 10 Mo par fichier</span>
-            <input type="file" multiple accept="image/*" style="display:none" id="photoInput" aria-hidden="true" />
+            <ul class="upload-liste" id="uploadListe" aria-live="polite"></ul>
+            <input type="file" name="photoInput[]" id="photoInput" multiple
+                   accept="image/jpeg,image/png,image/webp" style="display:none" aria-hidden="true" tabindex="-1" />
           </div>
         </div>
 

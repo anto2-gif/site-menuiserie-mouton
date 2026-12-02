@@ -15,7 +15,7 @@
       <p id="modalDesc" class="modal-desc"></p>
       <div class="modal-specs" id="modalSpecs"></div>
       <div class="modal-actions">
-        <button type="button" onclick="openQtyModalFromDetails()" class="btn-primary">
+        <button type="button" id="modalAddToCart" class="btn-primary">
           ➕ Ajouter au panier
         </button>
         <a href="index.php#contact" class="btn-primary" id="modalCta">📋 Demander un devis</a>

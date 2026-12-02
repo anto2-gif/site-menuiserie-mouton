@@ -50,6 +50,14 @@ foreach (GestionBoutique::getLesCategories() as $categorie) {
     ];
 }
 
+// Une URL par produit : chaque fiche est partageable et indexable.
+foreach (GestionBoutique::getLesProduits() as $produit) {
+    $pages[] = [
+        'url'      => $base . '/index.php?controleur=Produit&action=detail&id=' . (int) $produit['id'],
+        'priorite' => '0.8',
+    ];
+}
+
 $pages[] = ['url' => $base . '/index.php?controleur=Page&action=mentions', 'priorite' => '0.3'];
 $pages[] = ['url' => $base . '/index.php?controleur=Page&action=confidentialite', 'priorite' => '0.3'];
 

@@ -150,10 +150,10 @@
               <td>
                 <div class="td-actions">
                   <button type="button" class="btn btn-secondary btn-sm"
-                          onclick="toggleEditRow('edit-produit-<?php echo $idLigne; ?>')">✏️ Modifier</button>
+                          data-bascule="edit-produit-<?php echo $idLigne; ?>">✏️ Modifier</button>
 
                   <form method="post" action="index.php?controleur=Admin&amp;action=supprimerProduit"
-                        onsubmit="return confirm('Supprimer définitivement « <?php echo htmlspecialchars(addslashes((string) $produit['name'])); ?> » ?');">
+                        data-confirmer="Supprimer définitivement « <?php echo htmlspecialchars(addslashes((string) $produit['name'])); ?> » ?">
                     <?php echo Controleur::champCsrf(); ?>
                     <input type="hidden" name="idProduit" value="<?php echo $idLigne; ?>">
                     <button type="submit" class="btn btn-danger btn-sm">🗑️</button>
@@ -236,7 +236,7 @@
                   <div class="form-actions inline-edit-form-full">
                     <button type="submit" class="btn btn-success">💾 Enregistrer</button>
                     <button type="button" class="btn btn-secondary"
-                            onclick="toggleEditRow('edit-produit-<?php echo $idLigne; ?>')">Annuler</button>
+                            data-bascule="edit-produit-<?php echo $idLigne; ?>">Annuler</button>
                   </div>
                 </form>
               </td>

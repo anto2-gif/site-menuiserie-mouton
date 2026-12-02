@@ -54,7 +54,17 @@ $lesRealisations = VariablesGlobales::$lesRealisations;
             $classeItem = 'portfolio-item-' . (($index % 3) + 1);
           ?>
           <div class="portfolio-item <?php echo $classeItem; ?>">
-            <div class="portfolio-bg<?php echo $classeBg; ?>" style="<?php echo $style; ?>"></div>
+            <?php if ($imageUrl !== ''): ?>
+              <a class="portfolio-bg portfolio-zoom" href="<?php echo htmlspecialchars($imageUrl, ENT_QUOTES); ?>"
+                 style="<?php echo $style; ?>"
+                 data-visionneuse="realisations"
+                 data-legende="<?php echo htmlspecialchars((string) $real->titre . ($sousTitre !== '' ? ' — ' . $sousTitre : '')); ?>"
+                 aria-label="Agrandir la photo : <?php echo htmlspecialchars((string) $real->titre); ?>">
+                <span class="zoom-indice" aria-hidden="true">⤢</span>
+              </a>
+            <?php else: ?>
+              <div class="portfolio-bg<?php echo $classeBg; ?>" style="<?php echo $style; ?>"></div>
+            <?php endif; ?>
             <div class="portfolio-overlay">
               <div class="portfolio-info">
                 <h3><?php echo htmlspecialchars((string) $real->titre); ?></h3>

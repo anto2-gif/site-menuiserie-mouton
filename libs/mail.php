@@ -56,7 +56,7 @@ class Mail {
      * Template email client
      */
     private static function templateDevisClient($prenom, $nom, $panier, $projet) {
-        $date = strftime('%d/%m/%Y');
+        $date = date('d/m/Y');
         $panierHtml = '';
         $total = 0;
 
@@ -138,7 +138,7 @@ class Mail {
      * Template email admin
      */
     private static function templateDevisAdmin($prenom, $nom, $phone, $email, $projet, $materiau, $description, $panier, $photos) {
-        $date = strftime('%d/%m/%Y à %H:%M');
+        $date = date('d/m/Y \à H:i');
         $panierHtml = '';
 
         if (!empty($panier)) {

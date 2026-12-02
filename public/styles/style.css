@@ -719,6 +719,10 @@ button { cursor: pointer; font-family: var(--ff-body); border: none; background:
 .upload-area:hover { border-color: var(--oak); background: var(--oak-pale); }
 .upload-area p { font-size: 0.85rem; color: var(--text-muted); margin-top: 0.5rem; }
 .upload-area span { font-size: 0.75rem; color: var(--text-light); }
+.upload-area-active { border-color: var(--oak); background: var(--oak-pale); }
+.upload-liste { list-style: none; margin: 0.75rem 0 0; padding: 0; text-align: left; font-size: 0.78rem; color: var(--text-muted); }
+.upload-item { padding: 2px 0; }
+.upload-item-erreur { color: #C0392B; }
 
 .form-submit {
   background: var(--anthracite);

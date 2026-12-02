@@ -8,6 +8,11 @@
 $utilisateurConnecte = $_SESSION['utilisateur'] ?? null;
 $prefixe             = VariablesGlobales::$prefixeAncre;
 
+// « Catalogue » renvoie vers la section du site (accueil) ; depuis la page
+// catalogue elle-même, on reste sur place.
+$surCatalogue  = VariablesGlobales::$pageActive === 'catalogue';
+$lienCatalogue = $surCatalogue ? '#catalogue' : $prefixe . '#catalogue';
+
 // URL absolue de la page (nécessaire pour les balises Open Graph)
 $protocole  = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
 $hote       = $_SERVER['HTTP_HOST'] ?? 'localhost';
@@ -55,8 +60,7 @@ $imagePartage = $protocole . '://' . $hote . '/' . Chemins::IMAGES_PRODUITS . 'f
     <ul class="nav-links">
       <li><a href="<?php echo $prefixe; ?>#accueil">Accueil</a></li>
       <li><a href="<?php echo $prefixe; ?>#services">Services</a></li>
-      <li><a href="index.php?controleur=Produit&amp;action=afficher"
-             <?php echo VariablesGlobales::$categorieCourante !== '' ? 'aria-current="page"' : ''; ?>>Catalogue</a></li>
+      <li><a href="<?php echo $lienCatalogue; ?>"<?php echo $surCatalogue ? ' aria-current="page"' : ''; ?>>Catalogue</a></li>
       <li><a href="<?php echo $prefixe; ?>#realisations">Réalisations</a></li>
       <li><a href="<?php echo $prefixe; ?>#avis">Avis</a></li>
       <li><a href="<?php echo $prefixe; ?>#contact" class="nav-cta">Devis gratuit</a></li>
@@ -86,7 +90,7 @@ $imagePartage = $protocole . '://' . $hote . '/' . Chemins::IMAGES_PRODUITS . 'f
 <div class="nav-drawer" id="navDrawer" role="dialog" aria-modal="true" aria-label="Menu mobile">
   <a href="<?php echo $prefixe; ?>#accueil" class="nav-drawer-link">Accueil</a>
   <a href="<?php echo $prefixe; ?>#services" class="nav-drawer-link">Services</a>
-  <a href="index.php?controleur=Produit&amp;action=afficher" class="nav-drawer-link">Catalogue</a>
+  <a href="<?php echo $lienCatalogue; ?>" class="nav-drawer-link">Catalogue</a>
   <a href="<?php echo $prefixe; ?>#realisations" class="nav-drawer-link">Réalisations</a>
   <a href="<?php echo $prefixe; ?>#avis" class="nav-drawer-link">Avis clients</a>
   <a href="<?php echo $prefixe; ?>#contact" class="nav-drawer-link nav-drawer-cta">Devis gratuit →</a>
