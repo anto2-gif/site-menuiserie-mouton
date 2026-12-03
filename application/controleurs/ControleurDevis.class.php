@@ -43,7 +43,7 @@ class ControleurDevis extends Controleur
         // La validation du panier est réservée aux clients connectés :
         // la vérification est faite ici, côté serveur, et pas seulement dans
         // la page (un envoi direct de la requête est donc refusé).
-        if (!isset($_SESSION[ControleurCompte::SESSION_CLIENT]['id'])) {
+        if (!SessionClient::estConnecte()) {
             $this->json([
                 'success'   => false,
                 'message'   => 'Votre panier ne peut être validé que depuis un compte client. Merci de vous connecter.',
@@ -215,7 +215,7 @@ class ControleurDevis extends Controleur
             }
 
             $produit = GestionBoutique::getProduitById($idProduit);
-            if ($produit === null) {
+            if ($produit === null || (int) ($produit['active'] ?? 1) !== 1) {
                 continue;
             }
 

@@ -64,6 +64,9 @@
     if (champPseudo && urlPseudo) {
         champPseudo.addEventListener('input', () => {
             clearTimeout(minuteur);
+            // Tant que la nouvelle valeur n'est pas vérifiée, on ne bloque pas
+            // l'envoi sur l'ancien résultat.
+            pseudoDisponible = null;
             minuteur = setTimeout(verifierPseudo, 400);
         });
         champPseudo.addEventListener('blur', verifierPseudo);

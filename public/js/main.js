@@ -602,6 +602,13 @@ function initialiserFormulaireDevis() {
             });
             const resultat = await reponse.json();
 
+            // Session client expirée pendant la saisie : on renvoie vers la
+            // connexion, le panier de la session est conservé.
+            if (reponse.status === 401 && resultat.connexion) {
+                window.location.href = resultat.connexion;
+                return;
+            }
+
             if (resultat.success) {
                 bouton.textContent = '✓ Demande envoyée !';
                 bouton.style.background = '#2E7D4F';

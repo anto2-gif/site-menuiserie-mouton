@@ -115,6 +115,20 @@ class GestionUtilisateur extends ModelePDO
      */
 
     /**
+     * Un compte par son identifiant technique (null s'il n'existe plus).
+     *
+     * Utilisé à chaque requête pour vérifier que la session client correspond
+     * toujours à un compte existant.
+     */
+    public static function getParId(int $id): ?object
+    {
+        return self::recupererUn(
+            'SELECT id, identifiant, prenom, nom, email, role FROM users WHERE id = :id LIMIT 1',
+            ['id' => $id]
+        );
+    }
+
+    /**
      * Le pseudo est-il déjà utilisé (compte client ou administration) ?
      */
     public static function pseudoExiste(string $identifiant): bool

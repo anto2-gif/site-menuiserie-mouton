@@ -99,7 +99,9 @@ class Panier
         $quantite = max(1, min(self::QUANTITE_MAX, $quantite));
         $produit = GestionBoutique::getProduitById($idProduit);
 
-        if ($produit === null) {
+        // Un produit retiré du catalogue (ou désactivé) ne peut pas entrer
+        // dans le panier.
+        if ($produit === null || (int) ($produit['active'] ?? 1) !== 1) {
             return false;
         }
 
@@ -193,7 +195,7 @@ class Panier
             }
 
             $produit = GestionBoutique::getProduitById($idProduit);
-            if ($produit !== null) {
+            if ($produit !== null && (int) ($produit['active'] ?? 1) === 1) {
                 $this->items[$idProduit] = $this->ligneDepuisProduit($produit, $quantite);
             }
         }
@@ -203,9 +205,27 @@ class Panier
 
     /**
      * Enregistre le panier courant sur le compte client.
+     *
+     * Les lignes dont le produit a disparu du catalogue (ou a été désactivé)
+     * sont retirées : sinon la clé étrangère ferait échouer tout
+     * l'enregistrement du panier.
      */
     public function sauvegarderPourCompte(int $idUtilisateur): void
     {
+        $valides = [];
+
+        foreach ($this->items as $idProduit => $item) {
+            $produit = GestionBoutique::getProduitById((int) $idProduit);
+            if ($produit !== null && (int) ($produit['active'] ?? 1) === 1) {
+                $valides[$idProduit] = $item;
+            }
+        }
+
+        if (count($valides) !== count($this->items)) {
+            $this->items = $valides;
+            $this->enregistrer();
+        }
+
         GestionBoutique::enregistrerPanierClient($idUtilisateur, $this->items);
     }
 

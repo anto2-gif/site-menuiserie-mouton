@@ -103,7 +103,7 @@ class ControleurPanier extends Controleur
      */
     private function synchroniser(Panier $panier): void
     {
-        $idClient = (int) ($_SESSION[ControleurCompte::SESSION_CLIENT]['id'] ?? 0);
+        $idClient = SessionClient::id();
 
         if ($idClient > 0) {
             $panier->sauvegarderPourCompte($idClient);

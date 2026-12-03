@@ -11,7 +11,7 @@
 $modeVue    = $modeVue ?? 'connexion';
 $erreurVue  = $erreurVue ?? '';
 $valeursVue = $valeursVue ?? [];
-$client     = $_SESSION['client'] ?? null;
+$client     = SessionClient::utilisateur();
 
 $urlConnexion   = 'index.php?controleur=Compte&amp;action=connexion&amp;retour=' . urlencode((string) ($valeursVue['retour'] ?? ''));
 $urlInscription = 'index.php?controleur=Compte&amp;action=inscription&amp;retour=' . urlencode((string) ($valeursVue['retour'] ?? ''));

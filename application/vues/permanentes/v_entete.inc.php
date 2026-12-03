@@ -6,7 +6,7 @@
  * Aucune requête base de données n'est faite ici (règle MVC).
  */
 $utilisateurConnecte = $_SESSION['utilisateur'] ?? null;
-$clientConnecte      = $_SESSION['client'] ?? null;
+$clientConnecte      = SessionClient::utilisateur();
 $prefixe             = VariablesGlobales::$prefixeAncre;
 
 // « Catalogue » renvoie vers la section du site (accueil) ; depuis la page

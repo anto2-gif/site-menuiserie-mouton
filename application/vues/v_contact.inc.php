@@ -6,8 +6,8 @@
  * d'envoi est remplacé par un lien de connexion et le serveur refuse de
  * toute façon l'enregistrement (ControleurDevis).
  */
-$clientConnecte      = isset($_SESSION['client']);
-$client              = $clientConnecte ? $_SESSION['client'] : null;
+$client              = SessionClient::utilisateur();
+$clientConnecte      = $client !== null;
 $urlConnexionDevis   = 'index.php?controleur=Compte&amp;action=connexion&amp;retour=' . urlencode('index.php#contact');
 $urlInscriptionDevis = 'index.php?controleur=Compte&amp;action=inscription&amp;retour=' . urlencode('index.php#contact');
 ?>

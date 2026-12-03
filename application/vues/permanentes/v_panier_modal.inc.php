@@ -3,7 +3,7 @@
  * Le panier peut être rempli librement, mais sa validation (envoi de la
  * demande de devis) exige un compte client connecté.
  */
-$clientConnectePanier = isset($_SESSION['client']);
+$clientConnectePanier = SessionClient::estConnecte();
 $urlConnexionPanier   = 'index.php?controleur=Compte&amp;action=connexion&amp;retour=' . urlencode('index.php#contact');
 ?>
 <!-- ========== MODAL : CHOIX DE LA QUANTITÉ ========== -->

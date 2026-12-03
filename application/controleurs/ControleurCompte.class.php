@@ -11,9 +11,6 @@
  */
 class ControleurCompte extends Controleur
 {
-    /** Clé de session du client connecté */
-    public const SESSION_CLIENT = 'client';
-
     /** Nombre d'essais de connexion autorisés avant temporisation */
     private const TENTATIVES_MAX = 5;
 
@@ -127,7 +124,7 @@ class ControleurCompte extends Controleur
      */
     public function deconnexion(): void
     {
-        unset($_SESSION[self::SESSION_CLIENT]);
+        SessionClient::fermer();
         session_regenerate_id(true);
 
         $this->rediriger('index.php');
@@ -283,31 +280,15 @@ class ControleurCompte extends Controleur
      */
     private function estConnecte(): bool
     {
-        return isset($_SESSION[self::SESSION_CLIENT]['id']);
+        return SessionClient::estConnecte();
     }
 
     /**
-     * Ouvre la session client (l'identifiant de session est renouvelé pour
-     * empêcher la fixation de session).
+     * Ouvre la session client et récupère le panier du compte.
      */
     private function ouvrirSession(object $utilisateur): void
     {
-        session_regenerate_id(true);
-
-        $_SESSION[self::SESSION_CLIENT] = [
-            'id'          => (int) $utilisateur->id,
-            'identifiant' => (string) $utilisateur->identifiant,
-            'prenom'      => (string) ($utilisateur->prenom ?? ''),
-            'nom'         => (string) ($utilisateur->nom ?? ''),
-            'email'       => (string) ($utilisateur->email ?? ''),
-        ];
-
-        // Le panier enregistré sur le compte est fusionné avec celui de la
-        // session, puis réenregistré : le client retrouve ses articles après
-        // une déconnexion ou sur un autre navigateur.
-        $panier = new Panier();
-        $panier->restaurerPourCompte((int) $utilisateur->id);
-        $panier->sauvegarderPourCompte((int) $utilisateur->id);
+        SessionClient::ouvrir($utilisateur);
     }
 
     /**
@@ -315,7 +296,7 @@ class ControleurCompte extends Controleur
      */
     private function prenomAffiche(): string
     {
-        $client = $_SESSION[self::SESSION_CLIENT] ?? [];
+        $client = SessionClient::utilisateur() ?? [];
 
         return (string) (($client['prenom'] ?? '') !== '' ? $client['prenom'] : ($client['identifiant'] ?? ''));
     }
