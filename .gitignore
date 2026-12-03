@@ -7,7 +7,6 @@ public/uploads/
 # Éditeur et système
 .vs/
 .vscode/
-.freebuff/
 *.log
 Thumbs.db
 desktop.ini
