@@ -74,6 +74,11 @@ Réalisé dans le cadre de l'atelier professionnel **BTS SIO option SLAM**.
 5. **Vérifications** : page d'accueil, connexion admin, envoi d'un devis de test,
    téléchargement du PDF, `robots.txt` et `sitemap.xml` (`tools/generer_sitemap.php`).
 
+   Le `sitemap.xml` versionné utilise `https://www.menuiserie-mouton.fr`, adresse
+   supposée tant que l'hébergement n'est pas choisi : le régénérer avec l'URL réelle
+   (`php tools/generer_sitemap.php https://…`) et reporter cette URL sur la ligne
+   `Sitemap:` de `robots.txt`.
+
 ### À propos de GitHub
 
 Un dépôt GitHub sert à **versionner le code et à le partager**, pas à l'exécuter :
