@@ -9,10 +9,6 @@
 /*!40014 SET @OLD_FOREIGN_KEY_CHECKS=@@FOREIGN_KEY_CHECKS, FOREIGN_KEY_CHECKS=0 */;
 /*!40101 SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO' */;
 /*!40111 SET @OLD_SQL_NOTES=@@SQL_NOTES, SQL_NOTES=0 */;
-
-CREATE DATABASE /*!32312 IF NOT EXISTS*/ `mouton_boutique` /*!40100 DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci */ /*!80016 DEFAULT ENCRYPTION='N' */;
-
-USE `mouton_boutique`;
 DROP TABLE IF EXISTS `categorie`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -42,7 +38,8 @@ CREATE TABLE `client` (
   `email` varchar(120) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `uq_client_email` (`email`),
-  KEY `idx_client_nom` (`nom`,`prenom`)
+  KEY `idx_client_nom` (`nom`,`prenom`),
+  KEY `idx_client_ville` (`ville`)
 ) ENGINE=InnoDB AUTO_INCREMENT=23 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -62,6 +59,8 @@ CREATE TABLE `commande` (
   `statut` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'validee',
   PRIMARY KEY (`id`),
   KEY `idClient` (`idClient`),
+  KEY `idx_commande_statut` (`statut`),
+  KEY `idx_commande_date` (`date`),
   CONSTRAINT `commande_ibfk_1` FOREIGN KEY (`idClient`) REFERENCES `client` (`id`)
 ) ENGINE=InnoDB AUTO_INCREMENT=39 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
@@ -71,6 +70,35 @@ LOCK TABLES `commande` WRITE;
 INSERT INTO `commande` VALUES (1,'2026-10-15 10:30:00',1,1379.60,'validee'),(2,'2026-10-20 14:15:00',2,1200.00,'validee'),(3,'2026-11-02 09:45:00',3,840.00,'validee');
 /*!40000 ALTER TABLE `commande` ENABLE KEYS */;
 UNLOCK TABLES;
+/*!50003 SET @saved_cs_client      = @@character_set_client */ ;
+/*!50003 SET @saved_cs_results     = @@character_set_results */ ;
+/*!50003 SET @saved_col_connection = @@collation_connection */ ;
+/*!50003 SET character_set_client  = utf8mb4 */ ;
+/*!50003 SET character_set_results = utf8mb4 */ ;
+/*!50003 SET collation_connection  = utf8mb4_0900_ai_ci */ ;
+/*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
+/*!50003 SET sql_mode              = '' */ ;
+DELIMITER ;;
+/*!50003 CREATE*/ /*!50003 TRIGGER `trg_commande_after_update` AFTER UPDATE ON `commande` FOR EACH ROW BEGIN
+    IF NOT (NEW.statut <=> OLD.statut) THEN
+        IF NEW.statut = 'annulee' THEN
+            UPDATE produits p
+              JOIN lignedecommande l ON l.idProduit = p.id
+               SET p.stock = p.stock + l.quantite
+             WHERE l.idCommande = NEW.id;
+        ELSEIF OLD.statut = 'annulee' THEN
+            UPDATE produits p
+              JOIN lignedecommande l ON l.idProduit = p.id
+               SET p.stock = p.stock - l.quantite
+             WHERE l.idCommande = NEW.id;
+        END IF;
+    END IF;
+END */;;
+DELIMITER ;
+/*!50003 SET sql_mode              = @saved_sql_mode */ ;
+/*!50003 SET character_set_client  = @saved_cs_client */ ;
+/*!50003 SET character_set_results = @saved_cs_results */ ;
+/*!50003 SET collation_connection  = @saved_col_connection */ ;
 DROP TABLE IF EXISTS `devis`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -85,16 +113,18 @@ CREATE TABLE `devis` (
   `description` text COLLATE utf8mb4_unicode_ci,
   `panier_json` json DEFAULT NULL,
   `photos` json DEFAULT NULL,
+  `token` char(32) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `status` enum('nouveau','contacte','visite','accepte','refuse') COLLATE utf8mb4_unicode_ci DEFAULT 'nouveau',
   `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  PRIMARY KEY (`id`)
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_devis_token` (`token`)
 ) ENGINE=InnoDB AUTO_INCREMENT=7 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 LOCK TABLES `devis` WRITE;
 /*!40000 ALTER TABLE `devis` DISABLE KEYS */;
-INSERT INTO `devis` VALUES (1,'Demonstration','Audit','demo@menuiserie-mouton.fr','06 12 34 56 78','fenetre','bois','Demande de devis de demonstration (creee pendant les tests de recette).','[{\"id\": 1, \"qty\": 2, \"name\": \"Fenetre Chene\"}]',NULL,'nouveau','2026-11-03 14:22:01','2026-12-02 10:36:00');
+INSERT INTO `devis` VALUES (1,'Demonstration','Audit','demo@menuiserie-mouton.fr','06 12 34 56 78','fenetre','bois','Demande de devis de demonstration (creee pendant les tests de recette).','[{\"id\": 1, \"qty\": 2, \"name\": \"Fenetre Chene\"}]',NULL,'dfb95c3bebd80e6acd5a574f095de54c','nouveau','2026-11-03 14:22:01','2026-12-03 08:21:52');
 /*!40000 ALTER TABLE `devis` ENABLE KEYS */;
 UNLOCK TABLES;
 DROP TABLE IF EXISTS `fournisseur`;
@@ -147,7 +177,7 @@ UNLOCK TABLES;
 /*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
 /*!50003 SET sql_mode              = '' */ ;
 DELIMITER ;;
-/*!50003 CREATE*/ /*!50017 DEFINER=`root`@`localhost`*/ /*!50003 TRIGGER `trg_lignedecommande_before_insert` BEFORE INSERT ON `lignedecommande` FOR EACH ROW BEGIN
+/*!50003 CREATE*/ /*!50003 TRIGGER `trg_lignedecommande_before_insert` BEFORE INSERT ON `lignedecommande` FOR EACH ROW BEGIN
     DECLARE v_stock INT;
 
     SELECT stock INTO v_stock FROM produits WHERE id = NEW.idProduit;
@@ -176,10 +206,16 @@ DELIMITER ;
 /*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
 /*!50003 SET sql_mode              = '' */ ;
 DELIMITER ;;
-/*!50003 CREATE*/ /*!50017 DEFINER=`root`@`localhost`*/ /*!50003 TRIGGER `trg_lignedecommande_after_insert` AFTER INSERT ON `lignedecommande` FOR EACH ROW BEGIN
-    UPDATE produits
-       SET stock = stock - NEW.quantite
-     WHERE id = NEW.idProduit;
+/*!50003 CREATE*/ /*!50003 TRIGGER `trg_lignedecommande_after_insert` AFTER INSERT ON `lignedecommande` FOR EACH ROW BEGIN
+    DECLARE v_statut VARCHAR(20);
+
+    SELECT statut INTO v_statut FROM commande WHERE id = NEW.idCommande;
+
+    IF v_statut IS NULL OR v_statut <> 'annulee' THEN
+        UPDATE produits
+           SET stock = stock - NEW.quantite
+         WHERE id = NEW.idProduit;
+    END IF;
 
     UPDATE commande
        SET total = fn_total_commande(NEW.idCommande)
@@ -199,10 +235,45 @@ DELIMITER ;
 /*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
 /*!50003 SET sql_mode              = '' */ ;
 DELIMITER ;;
-/*!50003 CREATE*/ /*!50017 DEFINER=`root`@`localhost`*/ /*!50003 TRIGGER `trg_lignedecommande_after_delete` AFTER DELETE ON `lignedecommande` FOR EACH ROW BEGIN
-    UPDATE produits
-       SET stock = stock + OLD.quantite
-     WHERE id = OLD.idProduit;
+/*!50003 CREATE*/ /*!50003 TRIGGER `trg_lignedecommande_after_update` AFTER UPDATE ON `lignedecommande` FOR EACH ROW BEGIN
+    DECLARE v_statut VARCHAR(20);
+
+    SELECT statut INTO v_statut FROM commande WHERE id = NEW.idCommande;
+
+    IF NOT (NEW.quantite <=> OLD.quantite) AND (v_statut IS NULL OR v_statut <> 'annulee') THEN
+        UPDATE produits
+           SET stock = stock + OLD.quantite - NEW.quantite
+         WHERE id = NEW.idProduit;
+    END IF;
+
+    UPDATE commande
+       SET total = fn_total_commande(NEW.idCommande)
+     WHERE id = NEW.idCommande;
+END */;;
+DELIMITER ;
+/*!50003 SET sql_mode              = @saved_sql_mode */ ;
+/*!50003 SET character_set_client  = @saved_cs_client */ ;
+/*!50003 SET character_set_results = @saved_cs_results */ ;
+/*!50003 SET collation_connection  = @saved_col_connection */ ;
+/*!50003 SET @saved_cs_client      = @@character_set_client */ ;
+/*!50003 SET @saved_cs_results     = @@character_set_results */ ;
+/*!50003 SET @saved_col_connection = @@collation_connection */ ;
+/*!50003 SET character_set_client  = utf8mb4 */ ;
+/*!50003 SET character_set_results = utf8mb4 */ ;
+/*!50003 SET collation_connection  = utf8mb4_0900_ai_ci */ ;
+/*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
+/*!50003 SET sql_mode              = '' */ ;
+DELIMITER ;;
+/*!50003 CREATE*/ /*!50003 TRIGGER `trg_lignedecommande_after_delete` AFTER DELETE ON `lignedecommande` FOR EACH ROW BEGIN
+    DECLARE v_statut VARCHAR(20);
+
+    SELECT statut INTO v_statut FROM commande WHERE id = OLD.idCommande;
+
+    IF v_statut IS NULL OR v_statut <> 'annulee' THEN
+        UPDATE produits
+           SET stock = stock + OLD.quantite
+         WHERE id = OLD.idProduit;
+    END IF;
 
     UPDATE commande
        SET total = fn_total_commande(OLD.idCommande)
@@ -246,7 +317,7 @@ CREATE TABLE `produits` (
 
 LOCK TABLES `produits` WRITE;
 /*!40000 ALTER TABLE `produits` DISABLE KEYS */;
-INSERT INTO `produits` VALUES (1,'Fenêtre Chêne Naturel','fenetre','bois','Bois','Fenêtre','Fenêtre à 2 vantaux en chêne massif, double vitrage 4/16/4, profil 68mm. Quincaillerie dorée incluse.','650 €',650.00,18,'Uw 1.1 W/m²K','Sur mesure — largeur jusqu\'à 1,4 m','Chêne naturel, teinte ou laqué','FenetreChene.webp',1,1,3,'2026-09-03 07:09:12','2026-12-01 13:33:10'),(2,'Fenêtre PVC Premium','fenetre','pvc','PVC','Fenêtre','Fenêtre PVC blanc RAL 9016, triple vitrage 4/16/4/16/4, profil 5 chambres 74mm. Isolation thermique exceptionnelle.','420 €',420.00,25,'Uw 0.8 W/m²K','Sur mesure — largeur jusqu\'à 2 m','Blanc, gris anthracite, bois foil','fenetrePVCBlanc.jpg',1,1,1,'2026-09-03 07:09:12','2026-12-01 13:33:10'),(3,'Baie Coulissante Alu','baie','alu','Aluminium','Baie vitrée','Grande baie coulissante en aluminium thermolaqué, double vitrage feuilleté, rail inox bas. Design ultra-fin.','1 800 €',1800.00,5,'Uw 1.3 W/m²K','Jusqu\'à 6 m de large','RAL au choix — anthracite, bronze, blanc','baieAluNoir.jpg',1,3,2,'2026-09-03 07:09:12','2026-12-01 13:33:10'),(4,'Porte Entrée Chêne Massif','porte','bois','Bois','Porte d\'entrée','Porte d\'entrée en chêne massif 68mm, serrure multipoints 5 points, vitrage dépoli intégrable.','1 200 €',1200.00,8,'Uw 1.0 W/m²K','Standard 900x2100 mm ou sur mesure','Teinte naturelle, vitrification ou laquée','porteChene.webp',1,2,3,'2026-09-03 07:09:12','2026-12-01 13:33:10'),(5,'Porte Entrée PVC Sécurité','porte','pvc','PVC','Porte d\'entrée','Porte d\'entrée PVC mousse polyuréthane expansée, serrure 3 points renforcée. Entretien zéro.','780 €',780.00,14,'Uw 0.9 W/m²K','Standard 900x2000 mm ou sur mesure','Blanc, anthracite, bois foil noyer ou chêne','portePVCGrise.jpg',1,2,1,'2026-09-03 07:09:12','2026-12-01 13:33:10'),(6,'Fenêtre Alu Architecte','fenetre','alu','Aluminium','Fenêtre','Fenêtre alu profil à rupture de pont thermique, simple ou double ouvrant. Finesse de profil 65mm.','580 €',580.00,12,'Uw 1.2 W/m²K','Sur mesure — hauteur jusqu\'à 2,4 m','RAL standard ou spécial — mate ou satinée','fenetreAluBlanc.jpg',1,1,2,'2026-09-03 07:09:12','2026-12-01 13:33:10'),(7,'Porte de garage sectionnelle','porte','alu','Aluminium','Porte','Porte de garage isolée motorisation incluse, 4 m x 2,5 m, panneau 40mm.','1 290 €',1290.00,4,'Ud 1.4 W/m²K','4000 x 2500 mm','Blanc, gris anthracite RAL 7016','porteGarage.jpeg',1,2,1,'2026-12-01 13:25:54','2026-12-02 10:34:54'),(8,'Baie vitrée 2 vantaux','baie','alu','Aluminium','Baie vitrée','Baie coulissante aluminium 2 vantaux, vitrage retardateur d\'effraction.','980 €',980.00,6,'Uw 1.3 W/m²K','2400 x 2150 mm','Noir sablé, gris anthracite, blanc','baieAlu02.jpeg',1,3,2,'2026-12-01 13:25:54','2026-12-02 10:34:54'),(9,'Volet roulant électrique','volet','alu','Aluminium','Volet','Volet roulant lames aluminium isolées avec télécommande radio somfy.','420 €',420.00,15,'ΔR 0.22 m²K/W','Sur mesure jusqu\'à 3 m','Blanc, gris aluminium, anthracite','voletRoulantAlu.jpeg',1,4,1,'2026-12-01 13:25:54','2026-12-02 10:34:54'),(10,'Volet battant bois','volet','bois','Bois','Volet','Paire de volets battants en chêne de France, pentures festonnées noires.','260 €',260.00,10,'ΔR 0.18 m²K/W','Sur mesure','Chêne brut, lasuré ou peint','voletBois01.jpeg',1,4,3,'2026-12-01 13:25:54','2026-12-02 10:34:54'),(11,'Poignée aluminium','accessoire','alu','Aluminium','Accessoire','Poignée de fenêtre aluminium anodisé, carré 7mm, visserie inox fournie.','19,90 €',19.90,80,NULL,'Standard carré 7 mm','Argent, noir mat, laiton','poigneeAlu.jpeg',1,5,2,'2026-12-01 13:25:54','2026-12-02 10:34:54'),(12,'Moustiquaire fixe','accessoire','alu','Aluminium','Accessoire','Cadre aluminium extrudé avec toile fibre de verre imputrescible.','59,00 €',59.00,40,NULL,'Recoupable jusqu\'à 1200 x 1500 mm','Blanc, gris anthracite','moustiquaireAlu.webp',1,5,2,'2026-12-01 13:25:54','2026-12-02 10:34:54');
+INSERT INTO `produits` VALUES (1,'Fenêtre Chêne Naturel','fenetre','bois','Bois','Fenêtre','Fenêtre à 2 vantaux en chêne massif, double vitrage 4/16/4, profil 68mm. Quincaillerie dorée incluse.','650 €',650.00,18,'Uw 1.1 W/m²K','Sur mesure — largeur jusqu\'à 1,4 m','Chêne naturel, teinte ou laqué','FenetreChene.webp',1,1,3,'2026-09-03 07:09:12','2026-12-03 07:42:45'),(2,'Fenêtre PVC Premium','fenetre','pvc','PVC','Fenêtre','Fenêtre PVC blanc RAL 9016, triple vitrage 4/16/4/16/4, profil 5 chambres 74mm. Isolation thermique exceptionnelle.','420 €',420.00,25,'Uw 0.8 W/m²K','Sur mesure — largeur jusqu\'à 2 m','Blanc, gris anthracite, bois foil','fenetrePVCBlanc.jpg',1,1,1,'2026-09-03 07:09:12','2026-12-03 07:42:45'),(3,'Baie Coulissante Alu','baie','alu','Aluminium','Baie vitrée','Grande baie coulissante en aluminium thermolaqué, double vitrage feuilleté, rail inox bas. Design ultra-fin.','1 800 €',1800.00,5,'Uw 1.3 W/m²K','Jusqu\'à 6 m de large','RAL au choix — anthracite, bronze, blanc','baieAluNoir.jpg',1,3,2,'2026-09-03 07:09:12','2026-12-03 07:42:45'),(4,'Porte Entrée Chêne Massif','porte','bois','Bois','Porte d\'entrée','Porte d\'entrée en chêne massif 68mm, serrure multipoints 5 points, vitrage dépoli intégrable.','1 200 €',1200.00,8,'Uw 1.0 W/m²K','Standard 900x2100 mm ou sur mesure','Teinte naturelle, vitrification ou laquée','porteChene.webp',1,2,3,'2026-09-03 07:09:12','2026-12-03 07:42:45'),(5,'Porte Entrée PVC Sécurité','porte','pvc','PVC','Porte d\'entrée','Porte d\'entrée PVC mousse polyuréthane expansée, serrure 3 points renforcée. Entretien zéro.','780 €',780.00,14,'Uw 0.9 W/m²K','Standard 900x2000 mm ou sur mesure','Blanc, anthracite, bois foil noyer ou chêne','portePVCGrise.jpg',1,2,1,'2026-09-03 07:09:12','2026-12-03 07:42:45'),(6,'Fenêtre Alu Architecte','fenetre','alu','Aluminium','Fenêtre','Fenêtre alu profil à rupture de pont thermique, simple ou double ouvrant. Finesse de profil 65mm.','580 €',580.00,12,'Uw 1.2 W/m²K','Sur mesure — hauteur jusqu\'à 2,4 m','RAL standard ou spécial — mate ou satinée','fenetreAluBlanc.jpg',1,1,2,'2026-09-03 07:09:12','2026-12-03 07:42:45'),(7,'Porte de garage sectionnelle','porte','alu','Aluminium','Porte','Porte de garage isolée motorisation incluse, 4 m x 2,5 m, panneau 40mm.','1 290 €',1290.00,4,'Ud 1.4 W/m²K','4000 x 2500 mm','Blanc, gris anthracite RAL 7016','porteGarage.jpeg',1,2,1,'2026-12-01 13:25:54','2026-12-03 07:42:45'),(8,'Baie vitrée 2 vantaux','baie','alu','Aluminium','Baie vitrée','Baie coulissante aluminium 2 vantaux, vitrage retardateur d\'effraction.','980 €',980.00,6,'Uw 1.3 W/m²K','2400 x 2150 mm','Noir sablé, gris anthracite, blanc','baieAlu02.jpeg',1,3,2,'2026-12-01 13:25:54','2026-12-03 07:42:45'),(9,'Volet roulant électrique','volet','alu','Aluminium','Volet','Volet roulant lames aluminium isolées avec télécommande radio somfy.','420 €',420.00,15,'ΔR 0.22 m²K/W','Sur mesure jusqu\'à 3 m','Blanc, gris aluminium, anthracite','voletRoulantAlu.jpeg',1,4,1,'2026-12-01 13:25:54','2026-12-03 07:42:45'),(10,'Volet battant bois','volet','bois','Bois','Volet','Paire de volets battants en chêne de France, pentures festonnées noires.','260 €',260.00,10,'ΔR 0.18 m²K/W','Sur mesure','Chêne brut, lasuré ou peint','voletBois01.jpeg',1,4,3,'2026-12-01 13:25:54','2026-12-03 07:42:45'),(11,'Poignée aluminium','accessoire','alu','Aluminium','Accessoire','Poignée de fenêtre aluminium anodisé, carré 7mm, visserie inox fournie.','19,90 €',19.90,80,NULL,'Standard carré 7 mm','Argent, noir mat, laiton','poigneeAlu.jpeg',1,5,2,'2026-12-01 13:25:54','2026-12-02 10:34:54'),(12,'Moustiquaire fixe','accessoire','alu','Aluminium','Accessoire','Cadre aluminium extrudé avec toile fibre de verre imputrescible.','59,00 €',59.00,40,NULL,'Recoupable jusqu\'à 1200 x 1500 mm','Blanc, gris anthracite','moustiquaireAlu.webp',1,5,2,'2026-12-01 13:25:54','2026-12-03 07:37:57');
 /*!40000 ALTER TABLE `produits` ENABLE KEYS */;
 UNLOCK TABLES;
 /*!50003 SET @saved_cs_client      = @@character_set_client */ ;
@@ -258,7 +329,7 @@ UNLOCK TABLES;
 /*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
 /*!50003 SET sql_mode              = '' */ ;
 DELIMITER ;;
-/*!50003 CREATE*/ /*!50017 DEFINER=`root`@`localhost`*/ /*!50003 TRIGGER `trg_produits_before_insert` BEFORE INSERT ON `produits` FOR EACH ROW BEGIN
+/*!50003 CREATE*/ /*!50003 TRIGGER `trg_produits_before_insert` BEFORE INSERT ON `produits` FOR EACH ROW BEGIN
     IF NEW.material_label IS NULL OR NEW.material_label = '' THEN
         SET NEW.material_label = CASE LOWER(NEW.material)
             WHEN 'alu'  THEN 'Aluminium'
@@ -303,7 +374,7 @@ DELIMITER ;
 /*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
 /*!50003 SET sql_mode              = '' */ ;
 DELIMITER ;;
-/*!50003 CREATE*/ /*!50017 DEFINER=`root`@`localhost`*/ /*!50003 TRIGGER `trg_produits_before_update` BEFORE UPDATE ON `produits` FOR EACH ROW BEGIN
+/*!50003 CREATE*/ /*!50003 TRIGGER `trg_produits_before_update` BEFORE UPDATE ON `produits` FOR EACH ROW BEGIN
     IF NOT (NEW.material <=> OLD.material) OR NEW.material_label IS NULL OR NEW.material_label = '' THEN
         SET NEW.material_label = CASE LOWER(NEW.material)
             WHEN 'alu'  THEN 'Aluminium'
@@ -370,12 +441,12 @@ CREATE TABLE `users` (
   `jeton_remember` varchar(64) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `identifiant` (`identifiant`)
-) ENGINE=InnoDB AUTO_INCREMENT=33 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=34 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 LOCK TABLES `users` WRITE;
 /*!40000 ALTER TABLE `users` DISABLE KEYS */;
-INSERT INTO `users` VALUES (1,'MoutonChef','$2y$10$.75zwCHdUCrr3vAapLFUeeqcrk/yvl4bRtTGSiM/Lg.jgSkNrEJY2','Mouton','admin','2026-12-02 10:00:40','2026-12-02 10:55:42',NULL),(2,'MoutonVendeur1','PBKDF2$100000$9d5758c37d643d1ecf299a7f353d0da2$0459056c168771ebec5dbd20de246a77aaa678e59a92fcaa76f063415aaaebf9','Vendeur','user','2026-12-02 10:02:08','2026-12-02 10:12:33',NULL);
+INSERT INTO `users` VALUES (1,'MoutonChef','$2y$10$.75zwCHdUCrr3vAapLFUeeqcrk/yvl4bRtTGSiM/Lg.jgSkNrEJY2','Mouton','admin','2026-12-02 10:00:40','2026-12-03 07:45:58',NULL),(2,'MoutonVendeur1','PBKDF2$100000$9d5758c37d643d1ecf299a7f353d0da2$0459056c168771ebec5dbd20de246a77aaa678e59a92fcaa76f063415aaaebf9','Vendeur','user','2026-12-02 10:02:08','2026-12-02 10:12:33',NULL);
 /*!40000 ALTER TABLE `users` ENABLE KEYS */;
 UNLOCK TABLES;
 /*!50003 DROP FUNCTION IF EXISTS `fn_prix_numerique` */;
@@ -388,7 +459,7 @@ UNLOCK TABLES;
 /*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
 /*!50003 SET sql_mode              = '' */ ;
 DELIMITER ;;
-CREATE DEFINER=`root`@`localhost` FUNCTION `fn_prix_numerique`(p_texte VARCHAR(100)) RETURNS decimal(10,2)
+CREATE FUNCTION `fn_prix_numerique`(p_texte VARCHAR(100)) RETURNS decimal(10,2)
     DETERMINISTIC
 BEGIN
     DECLARE v_num VARCHAR(30) DEFAULT '';
@@ -432,7 +503,7 @@ DELIMITER ;
 /*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
 /*!50003 SET sql_mode              = '' */ ;
 DELIMITER ;;
-CREATE DEFINER=`root`@`localhost` FUNCTION `fn_total_commande`(p_idCommande INT) RETURNS decimal(10,2)
+CREATE FUNCTION `fn_total_commande`(p_idCommande INT) RETURNS decimal(10,2)
     READS SQL DATA
 BEGIN
     DECLARE v_total DECIMAL(10,2);
@@ -459,7 +530,7 @@ DELIMITER ;
 /*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
 /*!50003 SET sql_mode              = '' */ ;
 DELIMITER ;;
-CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_ajouter_client`(
+CREATE PROCEDURE `sp_ajouter_client`(
     IN  p_nom        VARCHAR(50),
     IN  p_prenom     VARCHAR(50),
     IN  p_rue        VARCHAR(255),
@@ -489,7 +560,7 @@ DELIMITER ;
 /*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
 /*!50003 SET sql_mode              = '' */ ;
 DELIMITER ;;
-CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_ajouter_ligne_commande`(
+CREATE PROCEDURE `sp_ajouter_ligne_commande`(
     IN p_idCommande INT,
     IN p_idProduit  INT,
     IN p_quantite   INT)
@@ -524,7 +595,7 @@ DELIMITER ;
 /*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
 /*!50003 SET sql_mode              = '' */ ;
 DELIMITER ;;
-CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_creer_commande`(
+CREATE PROCEDURE `sp_creer_commande`(
     IN  p_idClient   INT,
     OUT p_idCommande INT)
 BEGIN
@@ -532,6 +603,50 @@ BEGIN
     VALUES (p_idClient, 0.00, 'validee');
 
     SET p_idCommande = LAST_INSERT_ID();
+END ;;
+DELIMITER ;
+/*!50003 SET sql_mode              = @saved_sql_mode */ ;
+/*!50003 SET character_set_client  = @saved_cs_client */ ;
+/*!50003 SET character_set_results = @saved_cs_results */ ;
+/*!50003 SET collation_connection  = @saved_col_connection */ ;
+/*!50003 DROP PROCEDURE IF EXISTS `sp_produits_a_reapprovisionner` */;
+/*!50003 SET @saved_cs_client      = @@character_set_client */ ;
+/*!50003 SET @saved_cs_results     = @@character_set_results */ ;
+/*!50003 SET @saved_col_connection = @@collation_connection */ ;
+/*!50003 SET character_set_client  = utf8mb4 */ ;
+/*!50003 SET character_set_results = utf8mb4 */ ;
+/*!50003 SET collation_connection  = utf8mb4_0900_ai_ci */ ;
+/*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
+/*!50003 SET sql_mode              = '' */ ;
+DELIMITER ;;
+CREATE PROCEDURE `sp_produits_a_reapprovisionner`()
+BEGIN
+    SELECT p.id,
+           p.name,
+           p.type,
+           p.type_label,
+           p.material,
+           p.material_label,
+           p.description,
+           p.prix,
+           p.prix_unitaire,
+           p.stock,
+           p.seuil,
+           p.uw,
+           p.dimensions,
+           p.couleurs,
+           p.image,
+           p.active,
+           p.categorie_id,
+           c.libelle  AS libelleCategorie,
+           p.fournisseur_id,
+           f.nom      AS nomFournisseur
+    FROM produits p
+    LEFT JOIN categorie   c ON c.id = p.categorie_id
+    LEFT JOIN fournisseur f ON f.id = p.fournisseur_id
+    WHERE p.active = 1
+      AND p.stock <= p.seuil
+    ORDER BY (p.stock - p.seuil), p.name;
 END ;;
 DELIMITER ;
 /*!50003 SET sql_mode              = @saved_sql_mode */ ;
@@ -548,7 +663,7 @@ DELIMITER ;
 /*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
 /*!50003 SET sql_mode              = '' */ ;
 DELIMITER ;;
-CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_rechercher_clients`(
+CREATE PROCEDURE `sp_rechercher_clients`(
     IN p_motCle VARCHAR(100),
     IN p_ville  VARCHAR(100))
 BEGIN
@@ -578,9 +693,12 @@ DELIMITER ;
 /*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
 /*!50003 SET sql_mode              = '' */ ;
 DELIMITER ;;
-CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_rechercher_produits`(
+CREATE PROCEDURE `sp_rechercher_produits`(
     IN p_motCle      VARCHAR(100),
-    IN p_idCategorie INT)
+    IN p_idCategorie INT,
+    IN p_prixMin     DECIMAL(10,2),
+    IN p_prixMax     DECIMAL(10,2),
+    IN p_material    VARCHAR(50))
 BEGIN
     SELECT p.id,
            p.name,
@@ -592,6 +710,7 @@ BEGIN
            p.prix,
            p.prix_unitaire,
            p.stock,
+           p.seuil,
            p.uw,
            p.dimensions,
            p.couleurs,
@@ -611,6 +730,9 @@ BEGIN
            OR p.type_label     LIKE CONCAT('%', p_motCle, '%')
            OR p.uw             LIKE CONCAT('%', p_motCle, '%'))
       AND (p_idCategorie IS NULL OR p_idCategorie = 0 OR p.categorie_id = p_idCategorie)
+      AND (p_prixMin IS NULL OR p.prix_unitaire >= p_prixMin)
+      AND (p_prixMax IS NULL OR p.prix_unitaire <= p_prixMax)
+      AND (p_material IS NULL OR p_material = '' OR p.material = p_material)
     ORDER BY p.name;
 END ;;
 DELIMITER ;
@@ -628,7 +750,7 @@ DELIMITER ;
 /*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
 /*!50003 SET sql_mode              = '' */ ;
 DELIMITER ;;
-CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_stats_boutique`(
+CREATE PROCEDURE `sp_stats_boutique`(
     OUT p_nbClients      INT,
     OUT p_nbProduits     INT,
     OUT p_nbCommandes    INT,
@@ -637,7 +759,10 @@ BEGIN
     SELECT COUNT(*) INTO p_nbClients   FROM client;
     SELECT COUNT(*) INTO p_nbProduits  FROM produits;
     SELECT COUNT(*) INTO p_nbCommandes FROM commande;
-    SELECT IFNULL(SUM(total), 0) INTO p_chiffreAffaire FROM commande;
+    
+    SELECT IFNULL(SUM(total), 0) INTO p_chiffreAffaire
+      FROM commande
+     WHERE statut <> 'annulee';
 END ;;
 DELIMITER ;
 /*!50003 SET sql_mode              = @saved_sql_mode */ ;
@@ -654,7 +779,7 @@ DELIMITER ;
 /*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
 /*!50003 SET sql_mode              = '' */ ;
 DELIMITER ;;
-CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_stats_boutique_v2`()
+CREATE PROCEDURE `sp_stats_boutique_v2`()
 BEGIN
     SELECT (SELECT COUNT(*) FROM produits WHERE active = 1) AS nbProduits,
            (SELECT COUNT(*) FROM categorie)                AS nbCategories,
