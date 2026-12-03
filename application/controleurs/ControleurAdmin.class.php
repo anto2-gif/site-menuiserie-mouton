@@ -121,7 +121,10 @@ class ControleurAdmin extends Controleur
     }
 
     /**
-     * Déconnecte l'administrateur (session + cookie).
+     * Déconnecte l'administrateur (cookie de souvenir compris).
+     *
+     * Seule la connexion d'administration est fermée : un client connecté
+     * dans le même navigateur le reste, avec son panier.
      */
     public function deconnexion(): void
     {
@@ -129,14 +132,10 @@ class ControleurAdmin extends Controleur
             GestionUtilisateur::supprimerJetonSouvenir((int) $_SESSION['utilisateur']['id']);
         }
 
-        $_SESSION = [];
-        if (ini_get('session.use_cookies')) {
-            $params = session_get_cookie_params();
-            setcookie(session_name(), '', time() - 42000, $params['path'], $params['domain'], $params['secure'], $params['httponly']);
-        }
-        session_destroy();
+        unset($_SESSION['utilisateur'], $_SESSION['connexion_echecs']);
 
         setcookie(self::COOKIE_SOUVENIR, '', time() - 3600, '/');
+        session_regenerate_id(true);
 
         $this->rediriger('index.php');
     }

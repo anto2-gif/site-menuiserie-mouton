@@ -497,7 +497,10 @@ function updateQtyDisplay(delta = 0) {
     const zoneTotal = document.getElementById('qtyTotalPrice');
     if (zoneTotal) {
         zoneTotal.textContent = total > 0
-            ? 'À partir de ' + new Intl.NumberFormat('fr-FR').format(total) + ' €'
+            ? 'À partir de ' + new Intl.NumberFormat('fr-FR', {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+            }).format(total) + ' €'
             : 'Sur devis';
     }
 }

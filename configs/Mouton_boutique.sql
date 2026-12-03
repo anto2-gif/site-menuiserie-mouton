@@ -284,6 +284,25 @@ DELIMITER ;
 /*!50003 SET character_set_client  = @saved_cs_client */ ;
 /*!50003 SET character_set_results = @saved_cs_results */ ;
 /*!50003 SET collation_connection  = @saved_col_connection */ ;
+DROP TABLE IF EXISTS `panier_client`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `panier_client` (
+  `idUtilisateur` int NOT NULL,
+  `idProduit` int NOT NULL,
+  `quantite` tinyint unsigned NOT NULL DEFAULT '1',
+  `updated_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`idUtilisateur`,`idProduit`),
+  KEY `idx_panier_client_produit` (`idProduit`),
+  CONSTRAINT `fk_panier_client_produit` FOREIGN KEY (`idProduit`) REFERENCES `produits` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_panier_client_utilisateur` FOREIGN KEY (`idUtilisateur`) REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+LOCK TABLES `panier_client` WRITE;
+/*!40000 ALTER TABLE `panier_client` DISABLE KEYS */;
+/*!40000 ALTER TABLE `panier_client` ENABLE KEYS */;
+UNLOCK TABLES;
 DROP TABLE IF EXISTS `produits`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -444,12 +463,12 @@ CREATE TABLE `users` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `identifiant` (`identifiant`),
   UNIQUE KEY `uk_users_email` (`email`)
-) ENGINE=InnoDB AUTO_INCREMENT=35 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=37 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 LOCK TABLES `users` WRITE;
 /*!40000 ALTER TABLE `users` DISABLE KEYS */;
-INSERT INTO `users` VALUES (1,'MoutonChef',NULL,'$2y$10$.75zwCHdUCrr3vAapLFUeeqcrk/yvl4bRtTGSiM/Lg.jgSkNrEJY2','Mouton',NULL,'admin','2026-12-02 10:00:40','2026-12-03 07:45:58',NULL),(2,'MoutonVendeur1',NULL,'PBKDF2$100000$9d5758c37d643d1ecf299a7f353d0da2$0459056c168771ebec5dbd20de246a77aaa678e59a92fcaa76f063415aaaebf9','Vendeur',NULL,'user','2026-12-02 10:02:08','2026-12-02 10:12:33',NULL);
+INSERT INTO `users` VALUES (1,'MoutonChef',NULL,'$2y$10$.75zwCHdUCrr3vAapLFUeeqcrk/yvl4bRtTGSiM/Lg.jgSkNrEJY2','Mouton',NULL,'admin','2026-12-02 10:00:40','2026-12-03 07:45:58',NULL),(2,'MoutonVendeur1',NULL,'PBKDF2$100000$9d5758c37d643d1ecf299a7f353d0da2$0459056c168771ebec5dbd20de246a77aaa678e59a92fcaa76f063415aaaebf9','Vendeur',NULL,'user','2026-12-02 10:02:08','2026-12-02 10:12:33',NULL),(36,'Antonin','Antonin','$2y$10$a9Lnbvee9hRvIT/D6PIWk.puUCzso38ZWxBJKaVvRIy09RGNoIH4q','Mouton','anto.mout2007@gmail.com','user','2026-12-03 09:41:03','2026-12-03 09:41:03',NULL);
 /*!40000 ALTER TABLE `users` ENABLE KEYS */;
 UNLOCK TABLES;
 /*!50003 DROP FUNCTION IF EXISTS `fn_prix_numerique` */;

@@ -301,6 +301,13 @@ class ControleurCompte extends Controleur
             'nom'         => (string) ($utilisateur->nom ?? ''),
             'email'       => (string) ($utilisateur->email ?? ''),
         ];
+
+        // Le panier enregistré sur le compte est fusionné avec celui de la
+        // session, puis réenregistré : le client retrouve ses articles après
+        // une déconnexion ou sur un autre navigateur.
+        $panier = new Panier();
+        $panier->restaurerPourCompte((int) $utilisateur->id);
+        $panier->sauvegarderPourCompte((int) $utilisateur->id);
     }
 
     /**

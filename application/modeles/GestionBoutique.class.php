@@ -467,6 +467,76 @@ class GestionBoutique extends ModelePDO
 
     #endregion
 
+    #region Panier client
+
+    /*
+     * Le panier est conservé en session pour tous les visiteurs. Pour un
+     * client connecté, il est également enregistré en base : il est ainsi
+     * retrouvé après une déconnexion ou sur un autre navigateur.
+     */
+
+    /**
+     * Lignes du panier enregistré pour un compte client.
+     *
+     * @return array<int, object{idProduit:int, quantite:int}>
+     */
+    public static function getPanierClient(int $idUtilisateur): array
+    {
+        return self::recupererTout(
+            'SELECT idProduit, quantite FROM panier_client WHERE idUtilisateur = :idUtilisateur ORDER BY idProduit',
+            ['idUtilisateur' => $idUtilisateur]
+        );
+    }
+
+    /**
+     * Remplace le panier enregistré d'un compte client.
+     *
+     * @param array<int, array<string, mixed>> $items Lignes du panier (id, qty)
+     */
+    public static function enregistrerPanierClient(int $idUtilisateur, array $items): bool
+    {
+        if (!self::connexionOK()) {
+            return false;
+        }
+
+        try {
+            self::$pdoCnxBase->beginTransaction();
+
+            self::executer(
+                'DELETE FROM panier_client WHERE idUtilisateur = :idUtilisateur',
+                ['idUtilisateur' => $idUtilisateur]
+            );
+
+            foreach ($items as $item) {
+                $idProduit = (int) ($item['id'] ?? 0);
+                $quantite  = (int) ($item['qty'] ?? 0);
+
+                if ($idProduit <= 0 || $quantite <= 0) {
+                    continue;
+                }
+
+                self::executer(
+                    'INSERT INTO panier_client (idUtilisateur, idProduit, quantite)
+                     VALUES (:idUtilisateur, :idProduit, :quantite)',
+                    [
+                        'idUtilisateur' => $idUtilisateur,
+                        'idProduit'     => $idProduit,
+                        'quantite'      => min(Panier::QUANTITE_MAX, $quantite),
+                    ]
+                );
+            }
+
+            self::$pdoCnxBase->commit();
+            return true;
+        } catch (Throwable $e) {
+            self::$pdoCnxBase->rollBack();
+            error_log('[Panier] Enregistrement impossible : ' . $e->getMessage());
+            return false;
+        }
+    }
+
+    #endregion
+
     #region Statistiques
 
     /**

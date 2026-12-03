@@ -963,8 +963,9 @@ a.form-submit-lien { display: flex; align-items: center; justify-content: center
   .compte-actions { flex-direction: column; }
 }
 
-/* Barre de navigation : le lien « compte » devient une icône sur mobile */
-@media (max-width: 900px) {
+/* Barre de navigation : le lien « compte » devient une icône quand la place
+   manque (tablette comprise), pour ne pas faire passer les menus à la ligne */
+@media (max-width: 1100px) {
   .nav-btn-compte .nav-btn-libelle { display: none; }
   .nav-btn-compte { padding: 0.5rem 0.65rem; }
 }

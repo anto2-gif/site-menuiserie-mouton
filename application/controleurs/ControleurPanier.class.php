@@ -39,6 +39,7 @@ class ControleurPanier extends Controleur
             $this->json(['success' => false, 'message' => 'Produit introuvable.'], 404);
         }
 
+        $this->synchroniser($panier);
         $this->repondre($panier, 'Produit ajouté au panier.');
     }
 
@@ -55,6 +56,7 @@ class ControleurPanier extends Controleur
         $panier  = new Panier();
         $panier->retirer((int) ($donnees['id'] ?? 0));
 
+        $this->synchroniser($panier);
         $this->repondre($panier, 'Produit retiré du panier.');
     }
 
@@ -71,6 +73,7 @@ class ControleurPanier extends Controleur
         $panier  = new Panier();
         $panier->modifierQuantite((int) ($donnees['id'] ?? 0), (int) ($donnees['qty'] ?? 0));
 
+        $this->synchroniser($panier);
         $this->repondre($panier, 'Quantité mise à jour.');
     }
 
@@ -86,12 +89,26 @@ class ControleurPanier extends Controleur
         $panier = new Panier();
         $panier->vider();
 
+        $this->synchroniser($panier);
         $this->repondre($panier, 'Panier vidé.');
     }
 
     #endregion
 
     #region Outils internes
+
+    /**
+     * Enregistre le panier en base lorsque la requête vient d'un client
+     * connecté : le panier suit alors le compte, pas seulement la session.
+     */
+    private function synchroniser(Panier $panier): void
+    {
+        $idClient = (int) ($_SESSION[ControleurCompte::SESSION_CLIENT]['id'] ?? 0);
+
+        if ($idClient > 0) {
+            $panier->sauvegarderPourCompte($idClient);
+        }
+    }
 
     /**
      * Lit les données envoyées : corps JSON (fetch) ou formulaire classique.

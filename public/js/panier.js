@@ -149,6 +149,20 @@ class Panier {
         if (boutonContact) boutonContact.addEventListener('click', ouvrir);
         if (fermer) fermer.addEventListener('click', fermerModal);
         if (vider) vider.addEventListener('click', () => this.vider());
+
+        // « Continuer vers le devis » : le panier se ferme et le visiteur
+        // arrive directement sur le formulaire, sans modale par-dessus.
+        const lienDevis = document.getElementById('panierDevis');
+        if (lienDevis) {
+            lienDevis.addEventListener('click', (evenement) => {
+                const cible = document.getElementById('contact');
+                if (!cible || (lienDevis.getAttribute('href') || '').indexOf('#contact') === -1) return;
+
+                evenement.preventDefault();
+                fermerModal();
+                cible.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            });
+        }
         if (modal) {
             modal.addEventListener('click', (e) => {
                 if (e.target === modal) fermerModal();
@@ -231,7 +245,7 @@ class Panier {
             <div class="panier-ligne-infos">
               <div class="panier-ligne-nom">${this.echapper(item.name)}</div>
               <div class="panier-ligne-detail">${this.echapper(item.type || '')} · ${this.echapper(item.material || '')}</div>
-              <div class="panier-ligne-prix">${this.echapper(item.prix || '')}</div>
+              <div class="panier-ligne-prix">${this.formaterPrix(item)}</div>
             </div>
             <div class="panier-ligne-actions">
               <div class="panier-qte">
@@ -255,8 +269,25 @@ class Panier {
           <p class="panier-mention">Prix indicatifs « à partir de ». Le devis définitif est établi après mesure.</p>`;
     }
 
+    /**
+     * Prix d'une ligne, toujours avec deux décimales (19,90 € / 650,00 €).
+     */
+    formaterPrix(item) {
+        const montant = Number(item.prix_num);
+        if (Number.isFinite(montant) && montant > 0) {
+            return this.formaterMontant(montant) + ' €';
+        }
+        return String(item.prix || '');
+    }
+
+    /**
+     * Montant au format français avec deux décimales, même quand elles valent 0.
+     */
     formaterMontant(montant) {
-        return new Intl.NumberFormat('fr-FR').format(Math.round(montant));
+        return new Intl.NumberFormat('fr-FR', {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2
+        }).format(Number(montant) || 0);
     }
 
     /**

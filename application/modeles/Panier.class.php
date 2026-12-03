@@ -107,16 +107,7 @@ class Panier
             $nouvelleQuantite = (int) $this->items[$idProduit]['qty'] + $quantite;
             $this->items[$idProduit]['qty'] = min(self::QUANTITE_MAX, $nouvelleQuantite);
         } else {
-            $this->items[$idProduit] = [
-                'id'        => $idProduit,
-                'name'      => (string) $produit['name'],
-                'prix'      => (string) $produit['prix'],
-                'prix_num'  => (float) $produit['prix_num'],
-                'type'      => (string) $produit['type'],
-                'material'  => (string) $produit['material'],
-                'image'     => (string) ($produit['image'] ?? ''),
-                'qty'       => $quantite,
-            ];
+            $this->items[$idProduit] = $this->ligneDepuisProduit($produit, $quantite);
         }
 
         $this->enregistrer();
@@ -157,6 +148,65 @@ class Panier
     {
         $this->items = [];
         $this->enregistrer();
+    }
+
+    #endregion
+
+    #region Panier du compte client
+
+    /**
+     * Construit une ligne de panier à partir d'un produit lu en base.
+     *
+     * @param array<string, mixed> $produit
+     * @return array<string, mixed>
+     */
+    private function ligneDepuisProduit(array $produit, int $quantite): array
+    {
+        return [
+            'id'       => (int) $produit['id'],
+            'name'     => (string) $produit['name'],
+            'prix'     => (string) $produit['prix'],
+            'prix_num' => (float) $produit['prix_num'],
+            'type'     => (string) $produit['type'],
+            'material' => (string) $produit['material'],
+            'image'    => (string) ($produit['image'] ?? ''),
+            'qty'      => $quantite,
+        ];
+    }
+
+    /**
+     * Restaure le panier enregistré sur le compte client.
+     *
+     * Les lignes déjà présentes dans la session (panier rempli avant la
+     * connexion) sont conservées : on garde la plus grande des quantités
+     * pour ne pas doubler un article.
+     */
+    public function restaurerPourCompte(int $idUtilisateur): void
+    {
+        foreach (GestionBoutique::getPanierClient($idUtilisateur) as $ligne) {
+            $idProduit = (int) $ligne->idProduit;
+            $quantite  = max(1, min(self::QUANTITE_MAX, (int) $ligne->quantite));
+
+            if (isset($this->items[$idProduit])) {
+                $this->items[$idProduit]['qty'] = max((int) $this->items[$idProduit]['qty'], $quantite);
+                continue;
+            }
+
+            $produit = GestionBoutique::getProduitById($idProduit);
+            if ($produit !== null) {
+                $this->items[$idProduit] = $this->ligneDepuisProduit($produit, $quantite);
+            }
+        }
+
+        $this->enregistrer();
+    }
+
+    /**
+     * Enregistre le panier courant sur le compte client.
+     */
+    public function sauvegarderPourCompte(int $idUtilisateur): void
+    {
+        GestionBoutique::enregistrerPanierClient($idUtilisateur, $this->items);
     }
 
     #endregion
