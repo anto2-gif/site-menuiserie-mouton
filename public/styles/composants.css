@@ -339,6 +339,20 @@
 .modal-footer .btn-primary,
 .modal-footer .btn-ghost { flex: 1; justify-content: center; text-decoration: none; min-width: 150px; }
 
+/* Le fond de la modale est crème : le bouton « fantôme » doit y rester lisible */
+.modal-footer .btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--anthracite);
+  border-color: var(--border);
+}
+.modal-footer .btn-ghost:hover {
+  color: var(--anthracite);
+  border-color: var(--anthracite);
+  background: rgba(0, 0, 0, 0.03);
+}
+
 .modal-qty { max-width: 420px; }
 .modal-panier { max-width: 620px; max-height: 90vh; overflow-y: auto; }
 
