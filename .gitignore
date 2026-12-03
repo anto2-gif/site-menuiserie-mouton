@@ -1,10 +1,10 @@
-# ===== Configuration locale (jamais versionnée : contient les identifiants MySQL) =====
+# Configuration locale (identifiants MySQL)
 configs/mysql_config.class.php
 
-# ===== Fichiers envoyés par les clients (formulaire de devis) =====
+# Fichiers déposés par les visiteurs
 public/uploads/
 
-# ===== Environnement / outils =====
+# Éditeur et système
 .vs/
 .vscode/
 .freebuff/
@@ -12,7 +12,7 @@ public/uploads/
 Thumbs.db
 desktop.ini
 
-# ===== Fichiers de verrouillage des traitements de texte (LibreOffice / Word) =====
+# Verrous des traitements de texte
 .~lock.*#
 ~lock.*#
 ~$*.docx
