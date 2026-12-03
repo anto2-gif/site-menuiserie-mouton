@@ -1,20 +1,19 @@
-# robots.txt — Menuiserie Mouton
-#
-# Le site est accessible à la racine du domaine : ce fichier doit y être
-# déposé tel quel (à côté de index.php).
+# Menuiserie Mouton — directives d'indexation
+# Le site public est indexable, le back-office et les fichiers techniques ne le sont pas.
 
 User-agent: *
-# Le back-office n'a rien à faire dans un moteur de recherche.
-Disallow: /index.php?controleur=Admin
-# Dossiers techniques et pièces jointes envoyées par les visiteurs.
+Allow: /
+
+# Back-office : accessible uniquement après authentification
+Disallow: /index.php?controleur=Admin&action=
+
+# Photos envoyées par les clients (données personnelles)
+Disallow: /public/uploads/
+
+# Code et configuration serveur
 Disallow: /application/
 Disallow: /configs/
 Disallow: /libs/
 Disallow: /tools/
-Disallow: /public/uploads/
 
-Allow: /
-
-# Après la mise en ligne, remplacer l'exemple par l'URL réelle du site
-# puis décommenter la ligne (le protocole Sitemap exige une URL absolue).
-# Sitemap: https://www.menuiserie-mouton.fr/sitemap.xml
+Sitemap: https://www.menuiserie-mouton.fr/sitemap.xml

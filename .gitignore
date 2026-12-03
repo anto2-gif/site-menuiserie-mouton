@@ -11,3 +11,9 @@ public/uploads/
 *.log
 Thumbs.db
 desktop.ini
+
+# ===== Fichiers de verrouillage des traitements de texte (LibreOffice / Word) =====
+.~lock.*#
+~lock.*#
+~$*.docx
+~$*.doc

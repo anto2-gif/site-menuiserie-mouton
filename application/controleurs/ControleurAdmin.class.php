@@ -19,6 +19,12 @@ class ControleurAdmin extends Controleur
     /** Nom du cookie de connexion automatique */
     public const COOKIE_SOUVENIR = 'mouton_souvenir';
 
+    /** Nombre d'essais de connexion autorisés avant temporisation */
+    private const TENTATIVES_MAX = 5;
+
+    /** Fenêtre d'observation des tentatives, en secondes (15 minutes) */
+    private const TENTATIVES_FENETRE = 900;
+
     #region Authentification
 
     /**
@@ -52,11 +58,33 @@ class ControleurAdmin extends Controleur
             $this->afficherConnexion('Merci de renseigner votre identifiant et votre mot de passe.');
         }
 
+        // Limitation des tentatives : au-delà de TENTATIVES_MAX échecs dans la
+        // fenêtre, la connexion est suspendue pour cet identifiant et cette IP.
+        $cleTentatives = $this->cleTentatives($identifiant);
+        $attente       = $this->attenteRestante($cleTentatives);
+
+        if ($attente > 0) {
+            $minutes = (int) ceil($attente / 60);
+            $this->afficherConnexion(
+                'Trop de tentatives de connexion. Merci de réessayer dans '
+                . $minutes . ' minute' . ($minutes > 1 ? 's' : '') . '.',
+                429
+            );
+        }
+
         $utilisateur = GestionUtilisateur::verifierIdentifiants($identifiant, $motDePasse);
 
         // Cas 1 : identifiants incorrects
         if ($utilisateur === null) {
-            $this->afficherConnexion('Identifiant ou mot de passe incorrect.');
+            $this->enregistrerEchec($cleTentatives);
+            $restantes = max(0, self::TENTATIVES_MAX - count($this->echecsRecents($cleTentatives)));
+
+            $this->afficherConnexion(
+                'Identifiant ou mot de passe incorrect.'
+                . ($restantes > 0
+                    ? ' Il reste ' . $restantes . ' tentative' . ($restantes > 1 ? 's' : '') . '.'
+                    : ' Connexion suspendue quelques minutes.')
+            );
         }
 
         // Cas 2 : compte valide mais sans les droits d'administration
@@ -64,7 +92,9 @@ class ControleurAdmin extends Controleur
             $this->afficherConnexion('Ce compte n\'a pas les droits d\'administration.');
         }
 
-        // Cas 3 : connexion acceptée
+        // Cas 3 : connexion acceptée — le compteur d'échecs est remis à zéro
+        $this->reinitialiserTentatives($cleTentatives);
+
         session_regenerate_id(true);
         $_SESSION['utilisateur'] = [
             'id'          => (int) $utilisateur->id,
@@ -114,14 +144,77 @@ class ControleurAdmin extends Controleur
     /**
      * Affiche la vue de connexion avec un éventuel message d'erreur.
      */
-    private function afficherConnexion(string $erreur = ''): never
+    private function afficherConnexion(string $erreur = '', int $code = 401): never
     {
-        http_response_code($erreur === '' ? 200 : 401);
+        http_response_code($erreur === '' ? 200 : $code);
         $messageErreur = $erreur;
         // Messages laisses par exigerAdministrateur() (« Acces reserve… »)
         $flashes       = self::recupererFlashes();
         require Chemins::VUES_ADMIN . 'v_connexion.inc.php';
         exit;
+    }
+
+    /**
+     * Clé de comptage des tentatives : identifiant saisi + adresse IP.
+     */
+    private function cleTentatives(string $identifiant): string
+    {
+        $ip = (string) ($_SERVER['REMOTE_ADDR'] ?? 'inconnue');
+
+        return mb_strtolower(trim($identifiant)) . '|' . $ip;
+    }
+
+    /**
+     * Échecs encore compris dans la fenêtre d'observation.
+     *
+     * @return array<int, int> horodatages des échecs retenus
+     */
+    private function echecsRecents(string $cle): array
+    {
+        $limite  = time() - self::TENTATIVES_FENETRE;
+        $recents = [];
+
+        foreach ((array) ($_SESSION['connexion_echecs'][$cle] ?? []) as $horodatage) {
+            if ((int) $horodatage > $limite) {
+                $recents[] = (int) $horodatage;
+            }
+        }
+
+        return $recents;
+    }
+
+    /**
+     * Nombre de secondes restantes avant de pouvoir réessayer (0 = autorisé).
+     */
+    private function attenteRestante(string $cle): int
+    {
+        $echecs = $this->echecsRecents($cle);
+
+        if (count($echecs) < self::TENTATIVES_MAX) {
+            return 0;
+        }
+
+        // On patiente à partir du dernier essai : la fenêtre glisse avec lui.
+        return max(0, (int) max($echecs) + self::TENTATIVES_FENETRE - time());
+    }
+
+    /**
+     * Enregistre un échec de connexion (seuls les derniers sont conservés).
+     */
+    private function enregistrerEchec(string $cle): void
+    {
+        $echecs   = $this->echecsRecents($cle);
+        $echecs[] = time();
+
+        $_SESSION['connexion_echecs'][$cle] = array_slice($echecs, -self::TENTATIVES_MAX);
+    }
+
+    /**
+     * Efface le compteur après une connexion réussie.
+     */
+    private function reinitialiserTentatives(string $cle): void
+    {
+        unset($_SESSION['connexion_echecs'][$cle]);
     }
 
     #endregion
