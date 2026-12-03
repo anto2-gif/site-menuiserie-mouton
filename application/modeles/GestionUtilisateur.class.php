@@ -27,7 +27,7 @@ class GestionUtilisateur extends ModelePDO
     public static function verifierIdentifiants(string $identifiant, string $motDePasse): ?object
     {
         $utilisateur = self::recupererUn(
-            'SELECT id, identifiant, nom, role, password FROM users WHERE identifiant = :identifiant LIMIT 1',
+            'SELECT id, identifiant, prenom, nom, email, role, password FROM users WHERE identifiant = :identifiant LIMIT 1',
             ['identifiant' => $identifiant]
         );
 
@@ -101,6 +101,99 @@ class GestionUtilisateur extends ModelePDO
     public static function estAdministrateur(?object $utilisateur): bool
     {
         return $utilisateur !== null && ($utilisateur->role ?? '') === 'admin';
+    }
+
+    #endregion
+
+    #region Comptes clients
+
+    /*
+     * Les clients sont enregistrés dans la table « users » avec le rôle
+     * « user ». L'unicité du pseudo et de l'adresse e-mail est garantie par
+     * les index de la table : les contrôles ci-dessous servent à afficher un
+     * message clair avant l'insertion.
+     */
+
+    /**
+     * Le pseudo est-il déjà utilisé (compte client ou administration) ?
+     */
+    public static function pseudoExiste(string $identifiant): bool
+    {
+        $total = self::recupererValeur(
+            'SELECT COUNT(*) FROM users WHERE identifiant = :identifiant',
+            ['identifiant' => $identifiant]
+        );
+
+        return (int) $total > 0;
+    }
+
+    /**
+     * Une adresse e-mail est-elle déjà rattachée à un compte ?
+     */
+    public static function emailExiste(string $email): bool
+    {
+        $total = self::recupererValeur(
+            'SELECT COUNT(*) FROM users WHERE email = :email',
+            ['email' => $email]
+        );
+
+        return (int) $total > 0;
+    }
+
+    /**
+     * Crée un compte client (rôle « user »).
+     *
+     * @return int|null Identifiant du compte, ou null si l'insertion échoue
+     *                  (pseudo ou e-mail déjà pris par exemple)
+     */
+    public static function creerClient(
+        string $identifiant,
+        string $prenom,
+        string $nom,
+        string $email,
+        string $motDePasse
+    ): ?int {
+        try {
+            $stmt = self::executer(
+                'INSERT INTO users (identifiant, prenom, nom, email, password, role)
+                 VALUES (:identifiant, :prenom, :nom, :email, :password, \'user\')',
+                [
+                    'identifiant' => $identifiant,
+                    'prenom'      => $prenom,
+                    'nom'         => $nom,
+                    'email'       => $email,
+                    'password'    => password_hash($motDePasse, PASSWORD_DEFAULT),
+                ]
+            );
+        } catch (PDOException $e) {
+            // Pseudo ou e-mail déjà pris (index UNIQUE) : le contrôleur
+            // affiche un message explicite plutôt qu'une erreur serveur.
+            error_log('[GestionUtilisateur] Création du compte impossible : ' . $e->getMessage());
+            return null;
+        }
+
+        if ($stmt === null) {
+            return null;
+        }
+
+        return (int) self::$pdoCnxBase->lastInsertId();
+    }
+
+    /**
+     * Vérifie les identifiants d'un client.
+     *
+     * Les comptes d'administration sont refusés : ils disposent de leur
+     * propre écran de connexion (ControleurAdmin).
+     */
+    public static function verifierIdentifiantsClient(string $identifiant, string $motDePasse): ?object
+    {
+        $utilisateur = self::verifierIdentifiants($identifiant, $motDePasse);
+
+        if ($utilisateur === null || self::estAdministrateur($utilisateur)) {
+            return null;
+        }
+
+        return $utilisateur;
     }
 
     #endregion

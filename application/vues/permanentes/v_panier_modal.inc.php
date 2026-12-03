@@ -1,3 +1,11 @@
+<?php
+/**
+ * Le panier peut être rempli librement, mais sa validation (envoi de la
+ * demande de devis) exige un compte client connecté.
+ */
+$clientConnectePanier = isset($_SESSION['client']);
+$urlConnexionPanier   = 'index.php?controleur=Compte&amp;action=connexion&amp;retour=' . urlencode('index.php#contact');
+?>
 <!-- ========== MODAL : CHOIX DE LA QUANTITÉ ========== -->
 <div class="modal-overlay" id="qtyModal" role="dialog" aria-modal="true" aria-label="Ajouter au panier">
   <div class="modal modal-qty">
@@ -41,7 +49,11 @@
     </div>
     <div class="modal-footer">
       <button type="button" class="btn-ghost btn-vider" id="panierVider">🗑️ Vider le panier</button>
-      <a href="index.php#contact" class="btn-primary" id="panierDevis">📋 Continuer vers le devis</a>
+      <?php if ($clientConnectePanier): ?>
+        <a href="index.php#contact" class="btn-primary" id="panierDevis">📋 Continuer vers le devis</a>
+      <?php else: ?>
+        <a href="<?php echo $urlConnexionPanier; ?>" class="btn-primary" id="panierDevis">🔒 Se connecter pour valider</a>
+      <?php endif; ?>
     </div>
   </div>
 </div>

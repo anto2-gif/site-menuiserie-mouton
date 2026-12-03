@@ -559,6 +559,15 @@ function initialiserFormulaireDevis() {
     formulaire.addEventListener('submit', async (evenement) => {
         evenement.preventDefault();
 
+        // La demande ne peut être envoyée que depuis un compte client.
+        // Le serveur refuse aussi l'envoi (ControleurDevis), ce contrôle
+        // évite seulement d'afficher une erreur brute au visiteur.
+        if (formulaire.dataset.connecte !== '1') {
+            window.location.href = formulaire.dataset.urlConnexion
+                || 'index.php?controleur=Compte&action=connexion';
+            return;
+        }
+
         let valide = true;
         formulaire.querySelectorAll('input, select, textarea').forEach((champ) => {
             if (!validerChamp(champ, messages)) valide = false;

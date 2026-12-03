@@ -1,3 +1,16 @@
+<?php
+/**
+ * Section « Demande de devis ».
+ *
+ * La validation du panier est réservée aux clients connectés : le bouton
+ * d'envoi est remplacé par un lien de connexion et le serveur refuse de
+ * toute façon l'enregistrement (ControleurDevis).
+ */
+$clientConnecte      = isset($_SESSION['client']);
+$client              = $clientConnecte ? $_SESSION['client'] : null;
+$urlConnexionDevis   = 'index.php?controleur=Compte&amp;action=connexion&amp;retour=' . urlencode('index.php#contact');
+$urlInscriptionDevis = 'index.php?controleur=Compte&amp;action=inscription&amp;retour=' . urlencode('index.php#contact');
+?>
 <!-- ========== CONTACT ========== -->
 <section class="contact" id="contact" aria-label="Demande de devis">
   <div class="container">
@@ -54,7 +67,23 @@
         </div>
       </div>
 
-      <form class="devis-form reveal reveal-delay-1" id="devisForm" novalidate aria-label="Formulaire de devis">
+      <form class="devis-form reveal reveal-delay-1" id="devisForm" novalidate aria-label="Formulaire de devis"
+            data-connecte="<?php echo $clientConnecte ? '1' : '0'; ?>"
+            data-url-connexion="<?php echo $urlConnexionDevis; ?>">
+
+        <?php if (!$clientConnecte): ?>
+          <div class="devis-connexion" role="note">
+            <strong>🔒 Un compte client est nécessaire</strong>
+            <p>
+              Créez votre compte ou connectez-vous pour valider votre panier et envoyer votre
+              demande de devis. Votre panier est conservé pendant la connexion.
+            </p>
+            <div class="devis-connexion-actions">
+              <a class="btn-primary" href="<?php echo $urlConnexionDevis; ?>">Se connecter</a>
+              <a class="btn-ghost" href="<?php echo $urlInscriptionDevis; ?>">Créer un compte</a>
+            </div>
+          </div>
+        <?php endif; ?>
 
         <!-- Anti-spam : champ invisible pour un humain, rempli par les robots -->
         <div class="champ-piege" aria-hidden="true">
@@ -66,17 +95,23 @@
         <div class="form-row">
           <div class="form-group">
             <label class="form-label" for="prenom">Prénom</label>
-            <input class="form-input" type="text" id="prenom" name="prenom" placeholder="Jean" autocomplete="given-name" required />
+            <input class="form-input" type="text" id="prenom" name="prenom"
+                   value="<?php echo htmlspecialchars((string) ($client['prenom'] ?? '')); ?>"
+                   placeholder="Jean" autocomplete="given-name" required />
           </div>
           <div class="form-group">
             <label class="form-label" for="nom">Nom</label>
-            <input class="form-input" type="text" id="nom" name="nom" placeholder="Dupont" autocomplete="family-name" required />
+            <input class="form-input" type="text" id="nom" name="nom"
+                   value="<?php echo htmlspecialchars((string) ($client['nom'] ?? '')); ?>"
+                   placeholder="Dupont" autocomplete="family-name" required />
           </div>
         </div>
         <div class="form-row">
           <div class="form-group">
             <label class="form-label" for="email">E-mail</label>
-            <input class="form-input" type="email" id="email" name="email" placeholder="jean@exemple.fr" autocomplete="email" required />
+            <input class="form-input" type="email" id="email" name="email"
+                   value="<?php echo htmlspecialchars((string) ($client['email'] ?? '')); ?>"
+                   placeholder="jean@exemple.fr" autocomplete="email" required />
           </div>
           <div class="form-group">
             <label class="form-label" for="phone">Téléphone</label>
@@ -141,9 +176,15 @@
           </div>
         </div>
 
-        <button type="submit" class="form-submit" id="submitBtn">
-          ✉️ Envoyer ma demande de devis
-        </button>
+        <?php if ($clientConnecte): ?>
+          <button type="submit" class="form-submit" id="submitBtn">
+            ✉️ Envoyer ma demande de devis
+          </button>
+        <?php else: ?>
+          <a href="<?php echo $urlConnexionDevis; ?>" class="form-submit form-submit-lien" id="submitBtn">
+            🔒 Se connecter pour valider ma demande
+          </a>
+        <?php endif; ?>
       </form>
     </div>
   </div>

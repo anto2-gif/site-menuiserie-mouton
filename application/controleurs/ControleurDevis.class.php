@@ -40,6 +40,17 @@ class ControleurDevis extends Controleur
             $this->json(['success' => false, 'message' => 'Méthode non autorisée.'], 405);
         }
 
+        // La validation du panier est réservée aux clients connectés :
+        // la vérification est faite ici, côté serveur, et pas seulement dans
+        // la page (un envoi direct de la requête est donc refusé).
+        if (!isset($_SESSION[ControleurCompte::SESSION_CLIENT]['id'])) {
+            $this->json([
+                'success'   => false,
+                'message'   => 'Votre panier ne peut être validé que depuis un compte client. Merci de vous connecter.',
+                'connexion' => 'index.php?controleur=Compte&action=connexion&retour=' . rawurlencode('index.php#contact'),
+            ], 401);
+        }
+
         $donnees = [
             'prenom'      => (string) $this->parametre('prenom', ''),
             'nom'         => (string) $this->parametre('nom', ''),

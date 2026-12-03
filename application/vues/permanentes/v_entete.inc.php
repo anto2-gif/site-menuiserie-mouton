@@ -6,6 +6,7 @@
  * Aucune requête base de données n'est faite ici (règle MVC).
  */
 $utilisateurConnecte = $_SESSION['utilisateur'] ?? null;
+$clientConnecte      = $_SESSION['client'] ?? null;
 $prefixe             = VariablesGlobales::$prefixeAncre;
 
 // « Catalogue » renvoie vers la section du site (accueil) ; depuis la page
@@ -72,6 +73,16 @@ $imagePartage = $protocole . '://' . $hote . '/' . Chemins::IMAGES_PRODUITS . 'f
         <span id="panierCount" class="nav-panier-badge" hidden>0</span>
       </button>
 
+      <?php if ($clientConnecte !== null): ?>
+        <a href="index.php?controleur=Compte&amp;action=afficher" class="nav-btn nav-btn-compte" title="Mon compte client">
+          👤 <span class="nav-btn-libelle"><?php echo htmlspecialchars((string) $clientConnecte['identifiant']); ?></span>
+        </a>
+      <?php else: ?>
+        <a href="index.php?controleur=Compte&amp;action=connexion" class="nav-btn nav-btn-compte" title="Mon compte client">
+          👤 <span class="nav-btn-libelle">Mon compte</span>
+        </a>
+      <?php endif; ?>
+
       <?php if ($utilisateurConnecte !== null): ?>
         <a href="index.php?controleur=Admin&amp;action=index" class="nav-btn nav-btn-oak">⚙️ Admin</a>
         <a href="index.php?controleur=Admin&amp;action=deconnexion" class="nav-btn nav-btn-danger">🚪 Déconnexion</a>
@@ -93,6 +104,7 @@ $imagePartage = $protocole . '://' . $hote . '/' . Chemins::IMAGES_PRODUITS . 'f
   <a href="<?php echo $lienCatalogue; ?>" class="nav-drawer-link">Catalogue</a>
   <a href="<?php echo $prefixe; ?>#realisations" class="nav-drawer-link">Réalisations</a>
   <a href="<?php echo $prefixe; ?>#avis" class="nav-drawer-link">Avis clients</a>
+  <a href="index.php?controleur=Compte&amp;action=afficher" class="nav-drawer-link">Mon compte</a>
   <a href="<?php echo $prefixe; ?>#contact" class="nav-drawer-link nav-drawer-cta">Devis gratuit →</a>
 </div>
 
