@@ -36,8 +36,11 @@ CREATE TABLE `client` (
   `ville` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `tel` varchar(20) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `email` varchar(120) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `identifiant` varchar(120) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `password` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `uq_client_email` (`email`),
+  UNIQUE KEY `uq_client_identifiant` (`identifiant`),
   KEY `idx_client_nom` (`nom`,`prenom`),
   KEY `idx_client_ville` (`ville`)
 ) ENGINE=InnoDB AUTO_INCREMENT=23 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -45,7 +48,7 @@ CREATE TABLE `client` (
 
 LOCK TABLES `client` WRITE;
 /*!40000 ALTER TABLE `client` DISABLE KEYS */;
-INSERT INTO `client` VALUES (1,'Martin','Sophie','14 rue des Lilas','49000','Angers','0612345678','sophie.martin@example.fr'),(2,'Bernard','Lucas','3 impasse du Moulin','44000','Nantes','0623456789','lucas.bernard@example.fr'),(3,'Dubois','Camille','27 avenue de la Gare','37000','Tours','0634567890','camille.dubois@example.fr'),(4,'Petit','Hugo','5 place du Marché','01000','Bourg-en-Bresse','0645678901','hugo.petit@example.fr'),(5,'Durand','Léa','88 route de Paris','72000','Le Mans','0656789012','lea.durand@example.fr'),(6,'Leroy','Nathan','9 rue des Écoles','35000','Rennes','0667890123','nathan.leroy@example.fr'),(7,'Moreau','Chloé','41 boulevard Foch','49000','Angers','0678901234','chloe.moreau@example.fr'),(8,'Simon','Louis','2 allée des Chênes','86000','Poitiers','0689012345','louis.simon@example.fr'),(9,'Laurent','Manon','17 rue Victor Hugo','17000','La Rochelle','0690123456','manon.laurent@example.fr'),(10,'Garnier','Thomas','60 avenue de Bretagne','44100','Nantes','0611223344','thomas.garnier@example.fr');
+INSERT INTO `client` (`id`, `nom`, `prenom`, `rue`, `codePostal`, `ville`, `tel`, `email`, `identifiant`, `password`) VALUES (1,'Martin','Sophie','14 rue des Lilas','49000','Angers','0612345678','sophie.martin@example.fr','sophie.martin','$2y$10$d2Ux9C6gMSDIr2jZrs.vL.SYURALbPBfgAxzOPPtvEo5lt51OEzbq'),(2,'Bernard','Lucas','3 impasse du Moulin','44000','Nantes','0623456789','lucas.bernard@example.fr','lucas.bernard','$2y$10$G2XEIL6jGB9wITyyYplnCeBNBA6l3qtOE9uNDb9IlHbLw5Z43HbGq'),(3,'Dubois','Camille','27 avenue de la Gare','37000','Tours','0634567890','camille.dubois@example.fr','camille.dubois','$2y$10$2EieTNAjtVSlSipnLLVXkOxZCkAQKsWBFwPVzh.mnJTImNDT8DorC'),(4,'Petit','Hugo','5 place du Marché','01000','Bourg-en-Bresse','0645678901','hugo.petit@example.fr','hugo.petit','$2y$10$NUucQ9FCnQvOb.hYkUN2puuDiV7W0EMmP24Eb6Ow/B58LPYHZTS.2'),(5,'Durand','Léa','88 route de Paris','72000','Le Mans','0656789012','lea.durand@example.fr','lea.durand','$2y$10$SlXLX2axAwElQDAyQl3oe.qDtiWon2H3DpaPq1eKwdlERE/dhilGm'),(6,'Leroy','Nathan','9 rue des Écoles','35000','Rennes','0667890123','nathan.leroy@example.fr','nathan.leroy','$2y$10$TUtpHKNVh9B9UrNPStn42eKZd4gxmmlvtPn5URI3HY3S/fvwwc3XS'),(7,'Moreau','Chloé','41 boulevard Foch','49000','Angers','0678901234','chloe.moreau@example.fr','chloe.moreau','$2y$10$L2K5bppfgIK2YEkqm4GK.ePtR2E14kQxcoKzVCojVB.IVKRS618Ru'),(8,'Simon','Louis','2 allée des Chênes','86000','Poitiers','0689012345','louis.simon@example.fr','louis.simon','$2y$10$APZBepE6D5fp6VzcJ0ExP.DAdd9NBRg.8MY2wClJD3Wz2CE4A9SCG'),(9,'Laurent','Manon','17 rue Victor Hugo','17000','La Rochelle','0690123456','manon.laurent@example.fr','manon.laurent','$2y$10$btCoWvHsHvgxwyj2lZfCCu0X2C3eZTxMJaMI226u03llgnQXdVjBq'),(10,'Garnier','Thomas','60 avenue de Bretagne','44100','Nantes','0611223344','thomas.garnier@example.fr','thomas.garnier','$2y$10$jN.rHo91402VikrGr7luL.0ATRz46V5pBtHClc/kToPNAl2/C/xaG');
 /*!40000 ALTER TABLE `client` ENABLE KEYS */;
 UNLOCK TABLES;
 DROP TABLE IF EXISTS `commande`;
@@ -104,6 +107,7 @@ DROP TABLE IF EXISTS `devis`;
 /*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `devis` (
   `id` int NOT NULL AUTO_INCREMENT,
+  `client_id` int DEFAULT NULL,
   `prenom` varchar(100) COLLATE utf8mb4_unicode_ci NOT NULL,
   `nom` varchar(100) COLLATE utf8mb4_unicode_ci NOT NULL,
   `email` varchar(120) COLLATE utf8mb4_unicode_ci NOT NULL,
@@ -118,13 +122,15 @@ CREATE TABLE `devis` (
   `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
-  UNIQUE KEY `uk_devis_token` (`token`)
-) ENGINE=InnoDB AUTO_INCREMENT=8 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+  UNIQUE KEY `uk_devis_token` (`token`),
+  KEY `idx_devis_client` (`client_id`),
+  CONSTRAINT `fk_devis_client` FOREIGN KEY (`client_id`) REFERENCES `client` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB AUTO_INCREMENT=11 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 LOCK TABLES `devis` WRITE;
 /*!40000 ALTER TABLE `devis` DISABLE KEYS */;
-INSERT INTO `devis` VALUES (1,'Demonstration','Audit','demo@menuiserie-mouton.fr','06 12 34 56 78','fenetre','bois','Demande de devis de demonstration (creee pendant les tests de recette).','[{\"id\": 1, \"qty\": 2, \"name\": \"Fenetre Chene\"}]',NULL,'dfb95c3bebd80e6acd5a574f095de54c','nouveau','2026-11-03 14:22:01','2026-12-03 08:21:52');
+INSERT INTO `devis` VALUES (1,NULL,'Demonstration','Audit','demo@menuiserie-mouton.fr','06 12 34 56 78','fenetre','bois','Demande de devis de demonstration (creee pendant les tests de recette).','[{\"id\": 1, \"qty\": 2, \"name\": \"Fenetre Chene\"}]',NULL,'dfb95c3bebd80e6acd5a574f095de54c','nouveau','2026-11-03 14:22:01','2026-12-03 08:21:52');
 /*!40000 ALTER TABLE `devis` ENABLE KEYS */;
 UNLOCK TABLES;
 DROP TABLE IF EXISTS `fournisseur`;
@@ -288,14 +294,14 @@ DROP TABLE IF EXISTS `panier_client`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `panier_client` (
-  `idUtilisateur` int NOT NULL,
+  `idClient` int NOT NULL,
   `idProduit` int NOT NULL,
   `quantite` tinyint unsigned NOT NULL DEFAULT '1',
   `updated_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  PRIMARY KEY (`idUtilisateur`,`idProduit`),
+  PRIMARY KEY (`idClient`,`idProduit`),
   KEY `idx_panier_client_produit` (`idProduit`),
   CONSTRAINT `fk_panier_client_produit` FOREIGN KEY (`idProduit`) REFERENCES `produits` (`id`) ON DELETE CASCADE,
-  CONSTRAINT `fk_panier_client_utilisateur` FOREIGN KEY (`idUtilisateur`) REFERENCES `users` (`id`) ON DELETE CASCADE
+  CONSTRAINT `fk_panier_client_client` FOREIGN KEY (`idClient`) REFERENCES `client` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -331,12 +337,12 @@ CREATE TABLE `produits` (
   KEY `produits_ibfk_2` (`fournisseur_id`),
   CONSTRAINT `produits_ibfk_1` FOREIGN KEY (`categorie_id`) REFERENCES `categorie` (`id`) ON DELETE SET NULL,
   CONSTRAINT `produits_ibfk_2` FOREIGN KEY (`fournisseur_id`) REFERENCES `fournisseur` (`id`) ON DELETE SET NULL
-) ENGINE=InnoDB AUTO_INCREMENT=20 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=23 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 LOCK TABLES `produits` WRITE;
 /*!40000 ALTER TABLE `produits` DISABLE KEYS */;
-INSERT INTO `produits` VALUES (1,'Fenêtre Chêne Naturel','fenetre','bois','Bois','Fenêtre','Fenêtre à 2 vantaux en chêne massif, double vitrage 4/16/4, profil 68mm. Quincaillerie dorée incluse.','650 €',650.00,18,'Uw 1.1 W/m²K','Sur mesure — largeur jusqu\'à 1,4 m','Chêne naturel, teinte ou laqué','FenetreChene.webp',1,1,3,'2026-09-03 07:09:12','2026-12-03 07:42:45'),(2,'Fenêtre PVC Premium','fenetre','pvc','PVC','Fenêtre','Fenêtre PVC blanc RAL 9016, triple vitrage 4/16/4/16/4, profil 5 chambres 74mm. Isolation thermique exceptionnelle.','420 €',420.00,25,'Uw 0.8 W/m²K','Sur mesure — largeur jusqu\'à 2 m','Blanc, gris anthracite, bois foil','fenetrePVCBlanc.jpg',1,1,1,'2026-09-03 07:09:12','2026-12-03 07:42:45'),(3,'Baie Coulissante Alu','baie','alu','Aluminium','Baie vitrée','Grande baie coulissante en aluminium thermolaqué, double vitrage feuilleté, rail inox bas. Design ultra-fin.','1 800 €',1800.00,5,'Uw 1.3 W/m²K','Jusqu\'à 6 m de large','RAL au choix — anthracite, bronze, blanc','baieAluNoir.jpg',1,3,2,'2026-09-03 07:09:12','2026-12-03 07:42:45'),(4,'Porte Entrée Chêne Massif','porte','bois','Bois','Porte d\'entrée','Porte d\'entrée en chêne massif 68mm, serrure multipoints 5 points, vitrage dépoli intégrable.','1 200 €',1200.00,8,'Uw 1.0 W/m²K','Standard 900x2100 mm ou sur mesure','Teinte naturelle, vitrification ou laquée','porteChene.webp',1,2,3,'2026-09-03 07:09:12','2026-12-03 07:42:45'),(5,'Porte Entrée PVC Sécurité','porte','pvc','PVC','Porte d\'entrée','Porte d\'entrée PVC mousse polyuréthane expansée, serrure 3 points renforcée. Entretien zéro.','780 €',780.00,14,'Uw 0.9 W/m²K','Standard 900x2000 mm ou sur mesure','Blanc, anthracite, bois foil noyer ou chêne','portePVCGrise.jpg',1,2,1,'2026-09-03 07:09:12','2026-12-03 07:42:45'),(6,'Fenêtre Alu Architecte','fenetre','alu','Aluminium','Fenêtre','Fenêtre alu profil à rupture de pont thermique, simple ou double ouvrant. Finesse de profil 65mm.','580 €',580.00,12,'Uw 1.2 W/m²K','Sur mesure — hauteur jusqu\'à 2,4 m','RAL standard ou spécial — mate ou satinée','fenetreAluBlanc.jpg',1,1,2,'2026-09-03 07:09:12','2026-12-03 07:42:45'),(7,'Porte de garage sectionnelle','porte','alu','Aluminium','Porte','Porte de garage isolée motorisation incluse, 4 m x 2,5 m, panneau 40mm.','1 290 €',1290.00,4,'Ud 1.4 W/m²K','4000 x 2500 mm','Blanc, gris anthracite RAL 7016','porteGarage.jpeg',1,2,1,'2026-12-01 13:25:54','2026-12-03 07:42:45'),(8,'Baie vitrée 2 vantaux','baie','alu','Aluminium','Baie vitrée','Baie coulissante aluminium 2 vantaux, vitrage retardateur d\'effraction.','980 €',980.00,6,'Uw 1.3 W/m²K','2400 x 2150 mm','Noir sablé, gris anthracite, blanc','baieAlu02.jpeg',1,3,2,'2026-12-01 13:25:54','2026-12-03 07:42:45'),(9,'Volet roulant électrique','volet','alu','Aluminium','Volet','Volet roulant lames aluminium isolées avec télécommande radio somfy.','420 €',420.00,15,'ΔR 0.22 m²K/W','Sur mesure jusqu\'à 3 m','Blanc, gris aluminium, anthracite','voletRoulantAlu.jpeg',1,4,1,'2026-12-01 13:25:54','2026-12-03 07:42:45'),(10,'Volet battant bois','volet','bois','Bois','Volet','Paire de volets battants en chêne de France, pentures festonnées noires.','260 €',260.00,10,'ΔR 0.18 m²K/W','Sur mesure','Chêne brut, lasuré ou peint','voletBois01.jpeg',1,4,3,'2026-12-01 13:25:54','2026-12-03 07:42:45'),(11,'Poignée aluminium','accessoire','alu','Aluminium','Accessoire','Poignée de fenêtre aluminium anodisé, carré 7mm, visserie inox fournie.','19,90 €',19.90,80,NULL,'Standard carré 7 mm','Argent, noir mat, laiton','poigneeAlu.jpeg',1,5,2,'2026-12-01 13:25:54','2026-12-02 10:34:54'),(12,'Moustiquaire fixe','accessoire','alu','Aluminium','Accessoire','Cadre aluminium extrudé avec toile fibre de verre imputrescible.','59,00 €',59.00,40,NULL,'Recoupable jusqu\'à 1200 x 1500 mm','Blanc, gris anthracite','moustiquaireAlu.webp',1,5,2,'2026-12-01 13:25:54','2026-12-03 07:37:57');
+INSERT INTO `produits` VALUES (1,'Fenêtre Chêne Naturel','fenetre','bois','Bois','Fenêtre','Fenêtre à 2 vantaux en chêne massif, double vitrage 4/16/4, profil 68mm. Quincaillerie dorée incluse.','650 €',650.00,18,'Uw 1.1 W/m²K','Sur mesure — largeur jusqu\'à 1,4 m','Chêne naturel, teinte ou laqué','FenetreChene.webp',1,1,3,'2026-09-03 07:09:12','2026-12-03 07:42:45'),(2,'Fenêtre PVC Premium','fenetre','pvc','PVC','Fenêtre','Fenêtre PVC blanc RAL 9016, triple vitrage 4/16/4/16/4, profil 5 chambres 74mm. Isolation thermique exceptionnelle.','420 €',420.00,25,'Uw 0.8 W/m²K','Sur mesure — largeur jusqu\'à 2 m','Blanc, gris anthracite, bois foil','fenetrePVCBlanc.jpg',1,1,1,'2026-09-03 07:09:12','2026-12-03 07:42:45'),(3,'Baie Coulissante Alu','baie','alu','Aluminium','Baie vitrée','Grande baie coulissante en aluminium thermolaqué, double vitrage feuilleté, rail inox bas. Design ultra-fin.','1 800 €',1800.00,5,'Uw 1.3 W/m²K','Jusqu\'à 6 m de large','RAL au choix — anthracite, bronze, blanc','baieAluNoir.jpg',1,3,2,'2026-09-03 07:09:12','2026-12-03 07:42:45'),(4,'Porte Entrée Chêne Massif','porte','bois','Bois','Porte d\'entrée','Porte d\'entrée en chêne massif 68mm, serrure multipoints 5 points, vitrage dépoli intégrable.','1 200 €',1200.00,8,'Uw 1.0 W/m²K','Standard 900x2100 mm ou sur mesure','Teinte naturelle, vitrification ou laquée','porteChene.webp',1,2,3,'2026-09-03 07:09:12','2026-12-03 07:42:45'),(5,'Porte Entrée PVC Sécurité','porte','pvc','PVC','Porte d\'entrée','Porte d\'entrée PVC mousse polyuréthane expansée, serrure 3 points renforcée. Entretien zéro.','780 €',780.00,14,'Uw 0.9 W/m²K','Standard 900x2000 mm ou sur mesure','Blanc, anthracite, bois foil noyer ou chêne','portePVCGrise.jpg',1,2,1,'2026-09-03 07:09:12','2026-12-03 07:42:45'),(6,'Fenêtre Alu Architecte','fenetre','alu','Aluminium','Fenêtre','Fenêtre alu profil à rupture de pont thermique, simple ou double ouvrant. Finesse de profil 65mm.','580 €',580.00,12,'Uw 1.2 W/m²K','Sur mesure — hauteur jusqu\'à 2,4 m','RAL standard ou spécial — mate ou satinée','fenetreAluBlanc.jpg',1,1,2,'2026-09-03 07:09:12','2026-12-03 07:42:45'),(7,'Porte de garage sectionnelle','porte','alu','Aluminium','Porte','Porte de garage isolée motorisation incluse, 4 m x 2,5 m, panneau 40mm.','1 290 €',1290.00,4,'Ud 1.4 W/m²K','4000 x 2500 mm','Blanc, gris anthracite RAL 7016','porteGarage.jpeg',1,2,1,'2026-12-01 13:25:54','2026-12-03 07:42:45'),(8,'Baie vitrée 2 vantaux','baie','alu','Aluminium','Baie vitrée','Baie coulissante aluminium 2 vantaux, vitrage retardateur d\'effraction.','980 €',980.00,6,'Uw 1.3 W/m²K','2400 x 2150 mm','Noir sablé, gris anthracite, blanc','baieAlu02.jpeg',1,3,2,'2026-12-01 13:25:54','2026-12-03 07:42:45'),(9,'Volet roulant électrique','volet','alu','Aluminium','Volet','Volet roulant lames aluminium isolées avec télécommande radio somfy.','420 €',420.00,15,'ΔR 0.22 m²K/W','Sur mesure jusqu\'à 3 m','Blanc, gris aluminium, anthracite','voletRoulantAlu.jpeg',1,4,1,'2026-12-01 13:25:54','2026-12-03 07:42:45'),(10,'Volet battant bois','volet','bois','Bois','Volet','Paire de volets battants en chêne de France, pentures festonnées noires.','260 €',260.00,10,'ΔR 0.18 m²K/W','Sur mesure','Chêne brut, lasuré ou peint','voletBois01.jpeg',1,4,3,'2026-12-01 13:25:54','2026-12-03 07:42:45'),(11,'Poignée aluminium','accessoire','alu','Aluminium','Accessoire','Poignée de fenêtre aluminium anodisé, carré 7mm, visserie inox fournie.','19,90 €',19.90,80,NULL,'Standard carré 7 mm','Argent, noir mat, laiton','poigneeAlu.jpeg',1,5,2,'2026-12-01 13:25:54','2026-12-02 10:34:54'),(12,'Moustiquaire fixe','accessoire','alu','Aluminium','Accessoire','Cadre aluminium extrudé avec toile fibre de verre imputrescible.','59,00 €',59.00,40,NULL,'Recoupable jusqu\'à 1200 x 1500 mm','Blanc, gris anthracite','moustiquaireAlu.webp',1,5,2,'2026-12-01 13:25:54','2026-12-03 10:02:13');
 /*!40000 ALTER TABLE `produits` ENABLE KEYS */;
 UNLOCK TABLES;
 /*!50003 SET @saved_cs_client      = @@character_set_client */ ;
@@ -463,12 +469,12 @@ CREATE TABLE `users` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `identifiant` (`identifiant`),
   UNIQUE KEY `uk_users_email` (`email`)
-) ENGINE=InnoDB AUTO_INCREMENT=37 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=48 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 LOCK TABLES `users` WRITE;
 /*!40000 ALTER TABLE `users` DISABLE KEYS */;
-INSERT INTO `users` VALUES (1,'MoutonChef',NULL,'$2y$10$.75zwCHdUCrr3vAapLFUeeqcrk/yvl4bRtTGSiM/Lg.jgSkNrEJY2','Mouton',NULL,'admin','2026-12-02 10:00:40','2026-12-03 07:45:58',NULL),(2,'MoutonVendeur1',NULL,'PBKDF2$100000$9d5758c37d643d1ecf299a7f353d0da2$0459056c168771ebec5dbd20de246a77aaa678e59a92fcaa76f063415aaaebf9','Vendeur',NULL,'user','2026-12-02 10:02:08','2026-12-02 10:12:33',NULL),(36,'Antonin','Antonin','$2y$10$a9Lnbvee9hRvIT/D6PIWk.puUCzso38ZWxBJKaVvRIy09RGNoIH4q','Mouton','anto.mout2007@gmail.com','user','2026-12-03 09:41:03','2026-12-03 09:41:03',NULL);
+INSERT INTO `users` VALUES (1,'MoutonChef',NULL,'PBKDF2$100000$e67eaec0a294d594982f0ce215ebb570$665d297982b0e76f5a3834e87337af94c04da60b019454c0613355c9dd4bc69a','Mouton',NULL,'admin','2026-12-02 10:00:40','2026-12-03 07:45:58',NULL),(2,'MoutonVendeur1',NULL,'PBKDF2$100000$9d5758c37d643d1ecf299a7f353d0da2$0459056c168771ebec5dbd20de246a77aaa678e59a92fcaa76f063415aaaebf9','Vendeur',NULL,'user','2026-12-02 10:02:08','2026-12-02 10:12:33',NULL),(36,'Antonin','Antonin','PBKDF2$100000$8e3afcab714aa30bd3c9c3e7bb8034f6$a6893f98e115aa45fcae163434005aa2aee1ba188f7b1e266886af1462f5f3c7','Mouton','anto.mout2007@gmail.com','user','2026-12-03 09:41:03','2026-12-03 09:41:03',NULL);
 /*!40000 ALTER TABLE `users` ENABLE KEYS */;
 UNLOCK TABLES;
 /*!50003 DROP FUNCTION IF EXISTS `fn_prix_numerique` */;
@@ -566,6 +572,31 @@ BEGIN
     VALUES (p_nom, p_prenom, p_rue, p_codePostal, p_ville, p_tel, p_email);
 
     SET p_idClient = LAST_INSERT_ID();
+END ;;
+DELIMITER ;
+/*!50003 SET sql_mode              = @saved_sql_mode */ ;
+/*!50003 SET character_set_client  = @saved_cs_client */ ;
+/*!50003 SET character_set_results = @saved_cs_results */ ;
+/*!50003 SET collation_connection  = @saved_col_connection */ ;
+/*!50003 DROP PROCEDURE IF EXISTS `sp_definir_identifiants_client` */;
+/*!50003 SET @saved_cs_client      = @@character_set_client */ ;
+/*!50003 SET @saved_cs_results     = @@character_set_results */ ;
+/*!50003 SET @saved_col_connection = @@collation_connection */ ;
+/*!50003 SET character_set_client  = utf8mb4 */ ;
+/*!50003 SET character_set_results = utf8mb4 */ ;
+/*!50003 SET collation_connection  = utf8mb4_0900_ai_ci */ ;
+/*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
+/*!50003 SET sql_mode              = '' */ ;
+DELIMITER ;;
+CREATE PROCEDURE `sp_definir_identifiants_client`(
+    IN p_idClient    INT,
+    IN p_identifiant VARCHAR(120),
+    IN p_password    VARCHAR(255))
+BEGIN
+    UPDATE client
+       SET identifiant = p_identifiant,
+           password    = p_password
+     WHERE id = p_idClient;
 END ;;
 DELIMITER ;
 /*!50003 SET sql_mode              = @saved_sql_mode */ ;

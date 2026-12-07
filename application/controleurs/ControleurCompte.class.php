@@ -7,6 +7,9 @@
  * validation du panier (envoi de la demande de devis) est réservée aux
  * clients connectés : ControleurDevis vérifie la session avant d'enregistrer.
  *
+ * Les comptes clients sont enregistrés dans la table `client` (GestionClient),
+ * pas dans `users` : celle-ci est réservée à l'administration du site.
+ *
  * URL type : index.php?controleur=Compte&action=connexion
  */
 class ControleurCompte extends Controleur
@@ -93,7 +96,7 @@ class ControleurCompte extends Controleur
             );
         }
 
-        $utilisateur = GestionUtilisateur::verifierIdentifiantsClient($identifiant, $motDePasse);
+        $utilisateur = GestionClient::verifierIdentifiants($identifiant, $motDePasse);
 
         if ($utilisateur === null) {
             $this->enregistrerEchec($cle);
@@ -170,7 +173,7 @@ class ControleurCompte extends Controleur
             $this->afficherVue('inscription', implode(' ', $erreurs), $valeurs);
         }
 
-        $idClient = GestionUtilisateur::creerClient($identifiant, $prenom, $nom, $email, $motDePasse);
+        $idClient = GestionClient::creer($identifiant, $prenom, $nom, $email, $motDePasse);
 
         if ($idClient === null) {
             $this->afficherVue(
@@ -186,7 +189,6 @@ class ControleurCompte extends Controleur
             'prenom'      => $prenom,
             'nom'         => $nom,
             'email'       => $email,
-            'role'        => 'user',
         ];
 
         $this->ouvrirSession($utilisateur);
@@ -211,7 +213,7 @@ class ControleurCompte extends Controleur
 
         if (preg_match('/^[A-Za-z0-9_-]{3,20}$/', $identifiant) !== 1) {
             $erreurs[] = 'Le pseudo doit contenir de 3 à 20 caractères (lettres, chiffres, tiret ou souligné).';
-        } elseif (GestionUtilisateur::pseudoExiste($identifiant)) {
+        } elseif (GestionClient::pseudoExiste($identifiant)) {
             $erreurs[] = 'Ce pseudo est déjà utilisé. Merci d\'en choisir un autre.';
         }
 
@@ -224,12 +226,14 @@ class ControleurCompte extends Controleur
 
         if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
             $erreurs[] = 'L\'adresse e-mail est invalide.';
-        } elseif (GestionUtilisateur::emailExiste($email)) {
+        } elseif (GestionClient::emailExiste($email)) {
             $erreurs[] = 'Cette adresse e-mail est déjà rattachée à un compte.';
         }
 
-        if (mb_strlen($motDePasse) < 8) {
-            $erreurs[] = 'Le mot de passe doit contenir au moins 8 caractères.';
+        $erreurMotDePasse = GestionUtilisateur::controlerMotDePasse($motDePasse);
+
+        if ($erreurMotDePasse !== null) {
+            $erreurs[] = $erreurMotDePasse;
         } elseif ($motDePasse !== $confirmation) {
             $erreurs[] = 'Les deux mots de passe ne correspondent pas.';
         }
@@ -259,7 +263,7 @@ class ControleurCompte extends Controleur
             ]);
         }
 
-        $disponible = !GestionUtilisateur::pseudoExiste($pseudo);
+        $disponible = !GestionClient::pseudoExiste($pseudo);
 
         $this->json([
             'success'    => true,

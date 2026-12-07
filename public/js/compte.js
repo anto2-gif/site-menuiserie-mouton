@@ -92,8 +92,14 @@
         if (champ.name === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(propre)) {
             return 'Adresse e-mail invalide.';
         }
-        if (champ.name === 'mot_de_passe' && valeur.length < 8 && formulaire.querySelector('#confirmation')) {
-            return '8 caractères minimum.';
+        if (champ.name === 'mot_de_passe' && formulaire.querySelector('#confirmation')) {
+            if (valeur.length < 12) {
+                return '12 caractères minimum.';
+            }
+            if (!/[A-Z]/.test(valeur) || !/[a-z]/.test(valeur) ||
+                !/[0-9]/.test(valeur) || !/[^A-Za-z0-9]/.test(valeur)) {
+                return 'Majuscule, minuscule, chiffre et caractère spécial requis.';
+            }
         }
         if (champ.name === 'confirmation') {
             const motDePasse = document.getElementById('mot_de_passe');

@@ -5,17 +5,31 @@
  *
  * Hérite de ModelePDO : la connexion à la base est mutualisée.
  *
- * Trois formats d'empreintes sont acceptés pour rester compatible avec les
- * comptes déjà en base, puis convertis automatiquement en BCRYPT au premier
- * branchement réussi :
- *   - BCRYPT / ARGON2  ($2y$..., $argon2id$...) via password_verify()
- *   - PBKDF2           (PBKDF2$iterations$sel$empreinte) — ancien format du TP
- *   - SHA-1             (40 caractères hexadécimaux) — très ancien format
+ * Le format d'empreinte retenu est PBKDF2-HMAC-SHA256 :
+ *   PBKDF2$itérations$sel_hex$empreinte_hex
+ * C'est le seul que l'application Windows sait calculer et vérifier (elle
+ * n'embarque pas de bibliothèque BCRYPT). L'utiliser ici garantit qu'un même
+ * compte d'administration fonctionne sur le site ET dans l'application.
+ *
+ * Seules les empreintes BCRYPT déjà en base restent acceptées, le temps
+ * d'être converties en PBKDF2 au premier branchement réussi.
  */
 class GestionUtilisateur extends ModelePDO
 {
     /** Durée de validité du cookie « rester connecté » (7 jours) */
     public const DUREE_SOUVENIR = 7 * 24 * 3600;
+
+    /** Itérations PBKDF2 (identiques à celles de l'application Windows) */
+    private const ITERATIONS_PBKDF2 = 100000;
+
+    /** Taille de la clé dérivée, en octets */
+    private const TAILLE_CLE = 32;
+
+    /** Taille du sel, en octets */
+    private const TAILLE_SEL = 16;
+
+    /** Longueur minimale d'un mot de passe (celle de l'application Windows) */
+    public const LONGUEUR_MINIMALE_MOT_DE_PASSE = 12;
 
     #region Authentification
 
@@ -35,11 +49,10 @@ class GestionUtilisateur extends ModelePDO
             return null;
         }
 
-        // Migration transparente vers BCRYPT (bonne pratique : on ne garde pas
-        // indéfiniment un algorithme obsolète en base).
-        if (!str_starts_with((string) $utilisateur->password, '$')) {
-            self::mettreAJourMotDePasse((int) $utilisateur->id, $motDePasse);
-        } elseif (password_needs_rehash((string) $utilisateur->password, PASSWORD_DEFAULT)) {
+        // Empreinte ramenée au format commun PBKDF2 : l'application Windows
+        // doit pouvoir vérifier le même mot de passe (elle ne sait pas lire
+        // une empreinte BCRYPT).
+        if (!self::formatMotDePasseCanonique((string) $utilisateur->password)) {
             self::mettreAJourMotDePasse((int) $utilisateur->id, $motDePasse);
         }
 
@@ -49,6 +62,9 @@ class GestionUtilisateur extends ModelePDO
 
     /**
      * Compare un mot de passe en clair à une empreinte stockée.
+     *
+     * Deux formats existent en base : PBKDF2 (format commun aux deux
+     * applications) et BCRYPT (anciens comptes, convertis à la connexion).
      */
     public static function verifierEmpreinte(string $motDePasse, string $empreinte): bool
     {
@@ -56,39 +72,98 @@ class GestionUtilisateur extends ModelePDO
             return false;
         }
 
-        // 1. BCRYPT / ARGON2
         if (str_starts_with($empreinte, '$')) {
             return password_verify($motDePasse, $empreinte);
         }
 
-        // 2. PBKDF2$iterations$sel_hex$empreinte_hex
-        if (str_starts_with($empreinte, 'PBKDF2$')) {
-            $parties = explode('$', $empreinte);
-            if (count($parties) !== 4) {
-                return false;
-            }
-            [, $iterations, $selHex, $attendu] = $parties;
-            $calcule = bin2hex(hash_pbkdf2('sha256', $motDePasse, (string) hex2bin($selHex), (int) $iterations, 32, true));
-            return hash_equals(strtolower($attendu), $calcule);
+        $parties = explode('$', $empreinte);
+        if (count($parties) !== 4 || $parties[0] !== 'PBKDF2') {
+            return false;
         }
 
-        // 3. SHA-1 historique
-        if (preg_match('/^[a-f0-9]{40}$/i', $empreinte) === 1) {
-            return hash_equals(strtolower($empreinte), sha1($motDePasse));
+        [, $iterations, $selHex, $attendu] = $parties;
+
+        // Empreinte corrompue : on refuse la connexion au lieu de laisser
+        // hash_pbkdf2() lever une erreur (itérations nulles, hexadécimal
+        // impair, caractères non hexadécimaux...).
+        if ((int) $iterations < 1
+            || strlen($selHex) % 2 !== 0 || strlen($attendu) % 2 !== 0
+            || !ctype_xdigit($selHex) || !ctype_xdigit($attendu)) {
+            return false;
         }
 
-        return false;
+        $calcule = bin2hex(hash_pbkdf2('sha256', $motDePasse, (string) hex2bin($selHex), (int) $iterations, self::TAILLE_CLE, true));
+
+        return hash_equals(strtolower($attendu), $calcule);
     }
 
     /**
-     * Enregistre une nouvelle empreinte BCRYPT pour un utilisateur.
+     * Calcule l'empreinte d'un mot de passe au format commun aux deux
+     * applications : PBKDF2$itérations$sel_hex$empreinte_hex.
+     *
+     * PBKDF2-HMAC-SHA256, sel aléatoire de 16 octets, clé de 32 octets :
+     * exactement ce que calcule l'application Windows (GestionUtilisateurs.cs).
+     */
+    public static function hacherMotDePasse(string $motDePasse): string
+    {
+        $sel       = random_bytes(self::TAILLE_SEL);
+        $empreinte = hash_pbkdf2('sha256', $motDePasse, $sel, self::ITERATIONS_PBKDF2, self::TAILLE_CLE, true);
+
+        return 'PBKDF2$' . self::ITERATIONS_PBKDF2 . '$' . bin2hex($sel) . '$' . bin2hex($empreinte);
+    }
+
+    /**
+     * Contrôle la robustesse d'un mot de passe : 12 caractères au moins, avec
+     * majuscule, minuscule, chiffre et caractère spécial.
+     *
+     * C'est la règle de GestionUtilisateurs.MotDePasseRobuste() côté Windows :
+     * un compte créé sur le site est donc accepté par l'application, et
+     * inversement.
+     *
+     * @return string|null Message d'erreur, ou null si le mot de passe convient
+     */
+    public static function controlerMotDePasse(string $motDePasse): ?string
+    {
+        if (mb_strlen($motDePasse) < self::LONGUEUR_MINIMALE_MOT_DE_PASSE) {
+            return 'Le mot de passe doit contenir au moins '
+                . self::LONGUEUR_MINIMALE_MOT_DE_PASSE . ' caractères.';
+        }
+
+        if (preg_match('/[A-Z]/', $motDePasse) !== 1
+            || preg_match('/[a-z]/', $motDePasse) !== 1
+            || preg_match('/[0-9]/', $motDePasse) !== 1
+            || preg_match('/[^A-Za-z0-9]/', $motDePasse) !== 1) {
+            return 'Le mot de passe doit contenir au moins une majuscule, une minuscule, '
+                . 'un chiffre et un caractère spécial.';
+        }
+
+        return null;
+    }
+
+    /**
+     * L'empreinte est-elle déjà au format commun (PBKDF2, itérations à jour) ?
+     *
+     * Sert aux deux modèles (administration et clients) pour décider s'il faut
+     * réécrire l'empreinte après une connexion réussie.
+     */
+    public static function formatMotDePasseCanonique(string $empreinte): bool
+    {
+        $parties = explode('$', $empreinte);
+
+        return count($parties) === 4
+            && $parties[0] === 'PBKDF2'
+            && (int) $parties[1] >= self::ITERATIONS_PBKDF2;
+    }
+
+    /**
+     * Enregistre une nouvelle empreinte PBKDF2 pour un utilisateur.
      */
     public static function mettreAJourMotDePasse(int $idUtilisateur, string $motDePasse): bool
     {
         $stmt = self::executer(
             'UPDATE users SET password = :password WHERE id = :id',
             [
-                'password' => password_hash($motDePasse, PASSWORD_DEFAULT),
+                'password' => self::hacherMotDePasse($motDePasse),
                 'id'       => $idUtilisateur,
             ]
         );
@@ -105,112 +180,6 @@ class GestionUtilisateur extends ModelePDO
 
     #endregion
 
-    #region Comptes clients
-
-    /*
-     * Les clients sont enregistrés dans la table « users » avec le rôle
-     * « user ». L'unicité du pseudo et de l'adresse e-mail est garantie par
-     * les index de la table : les contrôles ci-dessous servent à afficher un
-     * message clair avant l'insertion.
-     */
-
-    /**
-     * Un compte par son identifiant technique (null s'il n'existe plus).
-     *
-     * Utilisé à chaque requête pour vérifier que la session client correspond
-     * toujours à un compte existant.
-     */
-    public static function getParId(int $id): ?object
-    {
-        return self::recupererUn(
-            'SELECT id, identifiant, prenom, nom, email, role FROM users WHERE id = :id LIMIT 1',
-            ['id' => $id]
-        );
-    }
-
-    /**
-     * Le pseudo est-il déjà utilisé (compte client ou administration) ?
-     */
-    public static function pseudoExiste(string $identifiant): bool
-    {
-        $total = self::recupererValeur(
-            'SELECT COUNT(*) FROM users WHERE identifiant = :identifiant',
-            ['identifiant' => $identifiant]
-        );
-
-        return (int) $total > 0;
-    }
-
-    /**
-     * Une adresse e-mail est-elle déjà rattachée à un compte ?
-     */
-    public static function emailExiste(string $email): bool
-    {
-        $total = self::recupererValeur(
-            'SELECT COUNT(*) FROM users WHERE email = :email',
-            ['email' => $email]
-        );
-
-        return (int) $total > 0;
-    }
-
-    /**
-     * Crée un compte client (rôle « user »).
-     *
-     * @return int|null Identifiant du compte, ou null si l'insertion échoue
-     *                  (pseudo ou e-mail déjà pris par exemple)
-     */
-    public static function creerClient(
-        string $identifiant,
-        string $prenom,
-        string $nom,
-        string $email,
-        string $motDePasse
-    ): ?int {
-        try {
-            $stmt = self::executer(
-                'INSERT INTO users (identifiant, prenom, nom, email, password, role)
-                 VALUES (:identifiant, :prenom, :nom, :email, :password, \'user\')',
-                [
-                    'identifiant' => $identifiant,
-                    'prenom'      => $prenom,
-                    'nom'         => $nom,
-                    'email'       => $email,
-                    'password'    => password_hash($motDePasse, PASSWORD_DEFAULT),
-                ]
-            );
-        } catch (PDOException $e) {
-            // Pseudo ou e-mail déjà pris (index UNIQUE) : le contrôleur
-            // affiche un message explicite plutôt qu'une erreur serveur.
-            error_log('[GestionUtilisateur] Création du compte impossible : ' . $e->getMessage());
-            return null;
-        }
-
-        if ($stmt === null) {
-            return null;
-        }
-
-        return (int) self::$pdoCnxBase->lastInsertId();
-    }
-
-    /**
-     * Vérifie les identifiants d'un client.
-     *
-     * Les comptes d'administration sont refusés : ils disposent de leur
-     * propre écran de connexion (ControleurAdmin).
-     */
-    public static function verifierIdentifiantsClient(string $identifiant, string $motDePasse): ?object
-    {
-        $utilisateur = self::verifierIdentifiants($identifiant, $motDePasse);
-
-        if ($utilisateur === null || self::estAdministrateur($utilisateur)) {
-            return null;
-        }
-
-        return $utilisateur;
-    }
-
-    #endregion
 
     #region Cookie de connexion automatique
 

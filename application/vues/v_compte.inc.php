@@ -125,10 +125,10 @@ $estInscription = $modeVue === 'inscription';
             <label class="form-label" for="mot_de_passe">Mot de passe</label>
             <input class="form-input" type="password" id="mot_de_passe" name="mot_de_passe"
                    placeholder="••••••••" required
-                   minlength="<?php echo $estInscription ? '8' : '1'; ?>"
+                   minlength="<?php echo $estInscription ? '12' : '1'; ?>"
                    autocomplete="<?php echo $estInscription ? 'new-password' : 'current-password'; ?>" />
             <?php if ($estInscription): ?>
-              <span class="compte-aide">8 caractères minimum.</span>
+              <span class="compte-aide">12 caractères minimum, avec majuscule, minuscule, chiffre et caractère spécial.</span>
             <?php endif; ?>
           </div>
 
@@ -136,7 +136,7 @@ $estInscription = $modeVue === 'inscription';
             <div class="form-group">
               <label class="form-label" for="confirmation">Confirmer le mot de passe</label>
               <input class="form-input" type="password" id="confirmation" name="confirmation"
-                     placeholder="••••••••" required minlength="8" autocomplete="new-password" />
+                     placeholder="••••••••" required minlength="12" autocomplete="new-password" />
             </div>
           <?php endif; ?>
 

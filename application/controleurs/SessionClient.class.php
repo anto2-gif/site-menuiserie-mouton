@@ -38,9 +38,9 @@ final class SessionClient
             return null;
         }
 
-        // Le compte peut avoir été supprimé depuis la connexion : on ne garde
-        // pas une session qui ne correspond plus à personne.
-        $compte = GestionUtilisateur::getParId($id);
+        // La fiche client peut avoir été supprimée depuis la connexion : on ne
+        // garde pas une session qui ne correspond plus à personne.
+        $compte = GestionClient::getParId($id);
         if ($compte === null) {
             self::fermer();
             return null;

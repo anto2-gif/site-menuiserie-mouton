@@ -89,7 +89,8 @@ class ControleurDevis extends Controleur
             $donnees['materiau'],
             $donnees['description'],
             (string) json_encode($panier, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
-            (string) json_encode($photos, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)
+            (string) json_encode($photos, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+            SessionClient::id()
         );
 
         if ($idDevis === null) {

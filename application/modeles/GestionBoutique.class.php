@@ -148,11 +148,19 @@ class GestionBoutique extends ModelePDO
      * @param string $material Matériau exact ('' = tous)
      * @return array<int, array<string, mixed>>
      */
-    public static function rechercherProduits(string $motCle, string $material = ''): array
+    public static function rechercherProduits(string $motCle, string $material = '', int $idCategorie = 0): array
     {
+        // La procedure attend cinq parametres : mot-cle, categorie (0 = toutes),
+        // fourchette de prix (NULL = pas de borne) et materiau ('' = tous).
         $stmt = self::executer(
-            'CALL sp_rechercher_produits(:motCle, :material)',
-            ['motCle' => $motCle, 'material' => $material]
+            'CALL sp_rechercher_produits(:motCle, :idCategorie, :prixMin, :prixMax, :material)',
+            [
+                'motCle'      => $motCle,
+                'idCategorie' => $idCategorie,
+                'prixMin'     => null,
+                'prixMax'     => null,
+                'material'    => $material,
+            ]
         );
         if ($stmt === null) {
             return [];
@@ -403,6 +411,7 @@ class GestionBoutique extends ModelePDO
     /**
      * Enregistre une demande de devis.
      *
+     * @param int|null $idClient Compte client à l'origine de la demande
      * @return int|null Identifiant du devis créé
      */
     public static function ajouterDevis(
@@ -414,12 +423,14 @@ class GestionBoutique extends ModelePDO
         string $materiau,
         string $description,
         string $panierJson,
-        string $photosJson = '[]'
+        string $photosJson = '[]',
+        ?int $idClient = null
     ): ?int {
         $stmt = self::executer(
-            'INSERT INTO devis (prenom, nom, email, phone, projet, materiau, description, panier_json, photos, token)
-             VALUES (:prenom, :nom, :email, :phone, :projet, :materiau, :description, :panier_json, :photos, :token)',
+            'INSERT INTO devis (client_id, prenom, nom, email, phone, projet, materiau, description, panier_json, photos, token)
+             VALUES (:client_id, :prenom, :nom, :email, :phone, :projet, :materiau, :description, :panier_json, :photos, :token)',
             [
+                'client_id'   => $idClient !== null && $idClient > 0 ? $idClient : null,
                 'prenom'      => $prenom,
                 'nom'         => $nom,
                 'email'       => $email,
@@ -480,11 +491,11 @@ class GestionBoutique extends ModelePDO
      *
      * @return array<int, object{idProduit:int, quantite:int}>
      */
-    public static function getPanierClient(int $idUtilisateur): array
+    public static function getPanierClient(int $idClient): array
     {
         return self::recupererTout(
-            'SELECT idProduit, quantite FROM panier_client WHERE idUtilisateur = :idUtilisateur ORDER BY idProduit',
-            ['idUtilisateur' => $idUtilisateur]
+            'SELECT idProduit, quantite FROM panier_client WHERE idClient = :idClient ORDER BY idProduit',
+            ['idClient' => $idClient]
         );
     }
 
@@ -493,7 +504,7 @@ class GestionBoutique extends ModelePDO
      *
      * @param array<int, array<string, mixed>> $items Lignes du panier (id, qty)
      */
-    public static function enregistrerPanierClient(int $idUtilisateur, array $items): bool
+    public static function enregistrerPanierClient(int $idClient, array $items): bool
     {
         if (!self::connexionOK()) {
             return false;
@@ -503,8 +514,8 @@ class GestionBoutique extends ModelePDO
             self::$pdoCnxBase->beginTransaction();
 
             self::executer(
-                'DELETE FROM panier_client WHERE idUtilisateur = :idUtilisateur',
-                ['idUtilisateur' => $idUtilisateur]
+                'DELETE FROM panier_client WHERE idClient = :idClient',
+                ['idClient' => $idClient]
             );
 
             foreach ($items as $item) {
@@ -516,12 +527,12 @@ class GestionBoutique extends ModelePDO
                 }
 
                 self::executer(
-                    'INSERT INTO panier_client (idUtilisateur, idProduit, quantite)
-                     VALUES (:idUtilisateur, :idProduit, :quantite)',
+                    'INSERT INTO panier_client (idClient, idProduit, quantite)
+                     VALUES (:idClient, :idProduit, :quantite)',
                     [
-                        'idUtilisateur' => $idUtilisateur,
-                        'idProduit'     => $idProduit,
-                        'quantite'      => min(Panier::QUANTITE_MAX, $quantite),
+                        'idClient'  => $idClient,
+                        'idProduit' => $idProduit,
+                        'quantite'  => min(Panier::QUANTITE_MAX, $quantite),
                     ]
                 );
             }

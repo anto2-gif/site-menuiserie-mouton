@@ -183,9 +183,9 @@ class Panier
      * connexion) sont conservées : on garde la plus grande des quantités
      * pour ne pas doubler un article.
      */
-    public function restaurerPourCompte(int $idUtilisateur): void
+    public function restaurerPourCompte(int $idClient): void
     {
-        foreach (GestionBoutique::getPanierClient($idUtilisateur) as $ligne) {
+        foreach (GestionBoutique::getPanierClient($idClient) as $ligne) {
             $idProduit = (int) $ligne->idProduit;
             $quantite  = max(1, min(self::QUANTITE_MAX, (int) $ligne->quantite));
 
@@ -210,7 +210,7 @@ class Panier
      * sont retirées : sinon la clé étrangère ferait échouer tout
      * l'enregistrement du panier.
      */
-    public function sauvegarderPourCompte(int $idUtilisateur): void
+    public function sauvegarderPourCompte(int $idClient): void
     {
         $valides = [];
 
@@ -226,7 +226,7 @@ class Panier
             $this->enregistrer();
         }
 
-        GestionBoutique::enregistrerPanierClient($idUtilisateur, $this->items);
+        GestionBoutique::enregistrerPanierClient($idClient, $this->items);
     }
 
     #endregion
